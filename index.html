@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#534AB7">
+<title>Simona</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--v:#534AB7;--v2:#3C3489;--v0:#EEEDFE;--c:#D85A30;--c0:#FAECE7;--c2:#712B13;--fondo:#F7F6FB;--blanco:#fff;--txt:#1f1f1f;--gris:#6b6a66;--borde:#e3e1ea;--ok:#3B6D11;--mal:#A32D2D}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fondo);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;-webkit-tap-highlight-color:transparent}
+main{max-width:520px;margin:0 auto;padding:16px 16px 96px}
+h1{font-size:22px;font-weight:600;margin:2px 0 0}
+h2{font-size:19px;font-weight:600;margin:0 0 12px}
+.peq{font-size:13px;color:var(--gris)}
+.tarjeta{background:var(--blanco);border:1px solid var(--borde);border-radius:16px;padding:14px;margin-top:14px}
+.frase{background:var(--v0);border:none}
+.frase .t{font-family:Georgia,"Times New Roman",serif;font-size:19px;line-height:1.45;color:var(--v2);margin-top:6px}
+.frase .tr{font-size:14px;color:var(--v);margin-top:8px}
+.frase .a{font-size:13px;color:var(--v);margin-top:6px}
+.ev{border-radius:10px;padding:9px 11px;margin-top:6px;font-size:15px;display:flex;gap:8px}
+.ev .h{font-variant-numeric:tabular-nums;min-width:44px}
+.ev.cancelada{text-decoration:line-through;opacity:.65}
+.dia{font-size:14px;color:var(--gris);margin:16px 0 2px}
+.dia.hoy{color:var(--v);font-weight:600}
+.vacio{font-size:14px;color:var(--gris);padding:8px 2px}
+button,.boton{font:inherit;border-radius:12px;border:1px solid var(--borde);background:var(--blanco);color:var(--txt);padding:12px 14px;cursor:pointer}
+.principal{background:var(--v);border-color:var(--v);color:#fff;width:100%;font-weight:600;font-size:17px}
+.principal:active{background:var(--v2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:20px;padding:8px 13px;font-size:15px;border:1px solid var(--borde);background:var(--blanco);cursor:pointer}
+.chip.on{background:var(--c0);border-color:var(--c);color:var(--c2);font-weight:600}
+.chip.mon.on{background:var(--v0);border-color:var(--v);color:var(--v2)}
+label{display:block;font-size:13px;color:var(--gris);margin:14px 0 6px}
+input{font:inherit;width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--borde);background:var(--blanco);color:var(--txt)}
+input:focus{outline:2px solid var(--v);outline-offset:0}
+.fila{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.error{color:var(--mal);font-size:14px;min-height:20px;margin-top:8px}
+.lista div{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--borde);font-size:14px}
+.lista div:last-child{border-bottom:none}
+.estado{font-size:13px}
+.estado.pend{color:#854F0B}.estado.env{color:var(--ok)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--blanco);border-top:1px solid var(--borde);display:flex;justify-content:space-around;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+nav button{border:none;background:none;font-size:12px;color:var(--gris);display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 10px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--v);font-weight:600}
+.cab{display:flex;justify-content:space-between;align-items:center}
+.flechas button{padding:8px 12px}
+.aviso{background:#FAEEDA;color:#633806;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#1f1f1f;color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;max-width:90%;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.ver{opacity:1}
+.oculto{display:none!important}
+.seg{display:flex;gap:8px}
+.seg .chip{flex:1;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <section id="vInicio"></section>
+  <section id="vGasto" class="oculto"></section>
+  <section id="vAgenda" class="oculto"></section>
+  <section id="vAjustes" class="oculto"></section>
+  <section id="vEntrar" class="oculto"></section>
+</main>
+<nav id="nav">
+  <button data-v="Inicio" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span data-i="inicio"></span></button>
+  <button data-v="Gasto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 15h2"/></svg><span data-i="gasto"></span></button>
+  <button data-v="Agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span data-i="agenda"></span></button>
+  <button data-v="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i="ajustes"></span></button>
+</nav>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
