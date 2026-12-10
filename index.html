@@ -55,19 +55,49 @@ nav button.on{color:var(--v);font-weight:600}
 .oculto{display:none!important}
 .seg{display:flex;gap:8px}
 .seg .chip{flex:1;text-align:center}
+.estrellas{display:flex;gap:2px;margin-top:8px}
+.est{border:none;background:none;font-size:26px;line-height:1;color:#AFA9EC;padding:2px 4px}
+.est.on{color:#EF9F27}
+.ayer{border-top:1px solid #CECBF6;margin-top:12px;padding-top:8px}
+.ayer .est{font-size:20px}
+.toca{cursor:pointer}
+.ev .ok{font-size:12px;opacity:.85;white-space:nowrap}
+.volver{border:none;background:none;color:var(--v);padding:4px 0;margin-bottom:6px;font-weight:600}
+.alumno{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--blanco);border:1px solid var(--borde);border-radius:12px;padding:10px;margin-top:8px}
+.codigos{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.cod{min-width:40px;padding:9px 6px;border-radius:10px;font-weight:600;font-size:14px}
+.cod.on.codC,.cod.on.codC2{background:#EAF3DE;border-color:#3B6D11;color:#27500A}
+.cod.on.codA,.cod.on.codA2{background:#FAEEDA;border-color:#BA7517;color:#633806}
+.cod.on.codX{background:#F1EFE8;border-color:#5F5E5A;color:#2C2C2A}
+select{font:inherit;width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--borde);background:var(--blanco);color:var(--txt)}
+.fila-al{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}
+.importe{font-weight:600;white-space:nowrap;color:#633806}
+.check{display:flex;align-items:center;gap:10px;background:var(--blanco);border:1px solid var(--borde);border-radius:12px;padding:12px;margin-top:8px;font-size:15px;color:var(--txt)}
+.check input{width:22px;height:22px;flex:none}
+.check span{flex:1}
+.total{font-size:17px;margin:14px 0 4px}
+.camara{display:block;text-align:center;border-style:dashed;color:var(--v);font-size:15px;margin:0}
+.foto{display:flex;gap:10px;align-items:center}
+.foto img{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--borde)}
+.estado.excel{color:var(--ok)}
+nav button{padding:4px 6px}
+
 </style>
 </head>
 <body>
 <main>
   <section id="vInicio"></section>
   <section id="vGasto" class="oculto"></section>
+  <section id="vCobros" class="oculto"></section>
+  <section id="vLista" class="oculto"></section>
   <section id="vAgenda" class="oculto"></section>
   <section id="vAjustes" class="oculto"></section>
   <section id="vEntrar" class="oculto"></section>
 </main>
 <nav id="nav">
   <button data-v="Inicio" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span data-i="inicio"></span></button>
-  <button data-v="Gasto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 15h2"/></svg><span data-i="gasto"></span></button>
+  <button data-v="Gasto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span data-i="gasto"></span></button>
+  <button data-v="Cobros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v6M18 9v6"/></svg><span data-i="cobros"></span></button>
   <button data-v="Agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span data-i="agenda"></span></button>
   <button data-v="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i="ajustes"></span></button>
 </nav>

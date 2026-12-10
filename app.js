@@ -1,28 +1,39 @@
 "use strict";
-// App de Simona: frase del día, agenda (solo ver) y apuntar gastos.
-// Lee datos_app.json (lo escribe el Excel) y deja cada gasto como un archivo en Entrada/.
+// App de Simona — versión 1.
+// Frase del día (con estrellas), agenda, pasar lista, cobros y gastos (con foto del ticket).
+// Lee datos_app.json (lo escribe el Excel) y deja cada acción como un archivo en Entrada/.
 
 const CFG = window.APP_CONFIG || {};
 const DEMO = !CFG.clientId;
 const GRAPH = "https://graph.microsoft.com/v1.0/me/drive/root:/";
 const MSAL_URL = "https://cdn.jsdelivr.net/npm/@azure/msal-browser@3/lib/msal-browser.min.js";
 const SCOPES = ["Files.ReadWrite", "User.Read"];
+const CODIGOS = ["C", "A", "C2", "A2", "X"];
 
 // ---------- Textos ----------
 const T = {
   es: {
-    inicio: "Inicio", gasto: "Gasto", agenda: "Agenda", ajustes: "Ajustes",
-    hola: "Hola, {n}", fraseDia: "Frase del día", hoy: "Hoy", nadaHoy: "Hoy no hay nada en la agenda.",
+    inicio: "Inicio", gasto: "Gasto", cobros: "Cobros", agenda: "Agenda", ajustes: "Ajustes",
+    hola: "Hola, {n}", fraseDia: "Frase del día", ayer: "Ayer", hoy: "Hoy", nadaHoy: "Hoy no hay nada en la agenda.",
     apuntar: "Apuntar gasto", sinc: "Sincronizado con OneDrive · {h}", sincNunca: "Aún sin sincronizar",
-    sinConex: "Sin internet: los gastos se envían cuando vuelva", pendientes: "{n} gasto(s) por enviar",
+    sinConex: "Sin internet: todo se envía cuando vuelva", pendientes: "{n} por enviar",
     nuevoGasto: "Nuevo gasto", categoria: "Categoría", subcategoria: "Subcategoría", fecha: "Fecha",
     importe: "Importe", moneda: "Moneda", nota: "Nota (opcional)", guardar: "Guardar",
+    foto: "Foto del ticket", hacerFoto: "Hacer foto del ticket", quitarFoto: "Quitar foto",
     errCat: "Elige una categoría", errSub: "Elige una subcategoría", errImp: "Escribe un importe mayor que 0",
     errFecha: "Elige la fecha", guardado: "Guardado. Se envía a OneDrive.", guardadoDemo: "Guardado (modo ejemplo: no se envía).",
-    ultimos: "Últimos gastos", pend: "por enviar", env: "enviado", quitar: "Quitar",
-    quitarQ: "¿Quitar este gasto? Todavía no se ha enviado.",
+    ultimos: "Últimos envíos", pend: "por enviar", env: "enviado", enExcel: "en el Excel", quitar: "Quitar",
+    quitarQ: "¿Quitar esto? Todavía no se ha enviado.", errEspacio: "No queda espacio en el teléfono para la foto.",
     sinCats: "Todavía no hay categorías. Abre el Excel en el ordenador para que las mande.",
-    actualizada: "Agenda del Excel del {f}", cancelada: "cancelada",
+    actualizada: "Agenda del Excel del {f}", cancelada: "cancelada", tocaLista: "Toca una clase para pasar lista.",
+    pasarLista: "Pasar lista", listaPasada: "lista ✓", noVino: "No vino", anadirAlumno: "Añadir alumno a esta clase",
+    elegirAlumno: "Elige un alumno…", errLista: "Marca al menos un alumno", listaGuardada: "Lista guardada.",
+    futura: "Se puede pasar lista desde el día de la clase.", volver: "Volver", sinAlumnosClase: "Esta clase no tiene alumnos. Añade los que vinieron.",
+    leyenda: "C cobrada · A pendiente · C2 / A2 dos horas",
+    cobrosTit: "Clases por cobrar", nadieDebe: "Nadie tiene clases pendientes de cobro.", clases: "{n} clases", clase1: "1 clase",
+    delTelefono: "apuntada en el teléfono", fechaCobro: "Fecha del cobro", total: "Total", guardarCobro: "Guardar cobro",
+    errCobro: "Marca al menos una clase", cobroGuardado: "Cobro guardado.", marcaPaga: "Marca las clases que paga:",
+    notaGuardada: "Gracias, guardado.",
     idioma: "Idioma", monedaDef: "Moneda por defecto", carpeta: "Carpeta de OneDrive",
     comprobar: "Comprobar", guardarCarpeta: "Guardar carpeta", carpetaOk: "Encontrados los datos del Excel ✓",
     carpetaNo: "No encuentro datos_app.json en esa carpeta.", cuenta: "Cuenta", salir: "Cerrar sesión",
@@ -32,21 +43,31 @@ const T = {
     demo: "Modo ejemplo: datos de prueba, no se envía nada a OneDrive.",
     errRed: "No se pudo sincronizar. Se volverá a intentar.", nodatos: "Aún no hay datos del Excel en esa carpeta. Abre el Excel en el ordenador.",
     sinfrase: "La frase llegará cuando se abra el Excel en el ordenador.", nada: "Nada",
-    semanaAnt: "Semana anterior", semanaSig: "Semana siguiente", lei: "Lei", eur: "€"
+    semanaAnt: "Semana anterior", semanaSig: "Semana siguiente", lei: "Lei", eur: "€",
+    tGasto: "Gasto", tLista: "Lista", tCobro: "Cobro", tNota: "Frase"
   },
   ro: {
-    inicio: "Acasă", gasto: "Cheltuială", agenda: "Agenda", ajustes: "Setări",
-    hola: "Bună, {n}", fraseDia: "Fraza zilei", hoy: "Azi", nadaHoy: "Azi nu e nimic în agendă.",
+    inicio: "Acasă", gasto: "Cheltuială", cobros: "Încasări", agenda: "Agenda", ajustes: "Setări",
+    hola: "Bună, {n}", fraseDia: "Fraza zilei", ayer: "Ieri", hoy: "Azi", nadaHoy: "Azi nu e nimic în agendă.",
     apuntar: "Notează o cheltuială", sinc: "Sincronizat cu OneDrive · {h}", sincNunca: "Încă nesincronizat",
-    sinConex: "Fără internet: cheltuielile se trimit când revine", pendientes: "{n} cheltuieli de trimis",
+    sinConex: "Fără internet: totul se trimite când revine", pendientes: "{n} de trimis",
     nuevoGasto: "Cheltuială nouă", categoria: "Categorie", subcategoria: "Subcategorie", fecha: "Data",
     importe: "Suma", moneda: "Moneda", nota: "Notă (opțional)", guardar: "Salvează",
+    foto: "Poza bonului", hacerFoto: "Fă o poză la bon", quitarFoto: "Șterge poza",
     errCat: "Alege o categorie", errSub: "Alege o subcategorie", errImp: "Scrie o sumă mai mare ca 0",
     errFecha: "Alege data", guardado: "Salvat. Se trimite la OneDrive.", guardadoDemo: "Salvat (mod exemplu: nu se trimite).",
-    ultimos: "Ultimele cheltuieli", pend: "de trimis", env: "trimis", quitar: "Șterge",
-    quitarQ: "Ștergi această cheltuială? Încă nu a fost trimisă.",
+    ultimos: "Ultimele trimiteri", pend: "de trimis", env: "trimis", enExcel: "în Excel", quitar: "Șterge",
+    quitarQ: "Ștergi asta? Încă nu a fost trimisă.", errEspacio: "Nu mai e loc în telefon pentru poză.",
     sinCats: "Încă nu sunt categorii. Deschide Excelul pe calculator ca să le trimită.",
-    actualizada: "Agenda din Excel de la {f}", cancelada: "anulată",
+    actualizada: "Agenda din Excel de la {f}", cancelada: "anulată", tocaLista: "Atinge o oră ca să faci prezența.",
+    pasarLista: "Prezența", listaPasada: "prezență ✓", noVino: "Absent", anadirAlumno: "Adaugă un elev la această oră",
+    elegirAlumno: "Alege un elev…", errLista: "Marchează cel puțin un elev", listaGuardada: "Prezența a fost salvată.",
+    futura: "Prezența se poate face din ziua orei.", volver: "Înapoi", sinAlumnosClase: "Ora nu are elevi. Adaugă-i pe cei care au venit.",
+    leyenda: "C plătită · A de plată · C2 / A2 două ore",
+    cobrosTit: "Ore de încasat", nadieDebe: "Nimeni nu are ore de plată.", clases: "{n} ore", clase1: "1 oră",
+    delTelefono: "notată în telefon", fechaCobro: "Data încasării", total: "Total", guardarCobro: "Salvează încasarea",
+    errCobro: "Marchează cel puțin o oră", cobroGuardado: "Încasarea a fost salvată.", marcaPaga: "Marchează orele pe care le plătește:",
+    notaGuardada: "Mulțumesc, salvat.",
     idioma: "Limba", monedaDef: "Moneda implicită", carpeta: "Dosarul din OneDrive",
     comprobar: "Verifică", guardarCarpeta: "Salvează dosarul", carpetaOk: "Am găsit datele din Excel ✓",
     carpetaNo: "Nu găsesc datos_app.json în acest dosar.", cuenta: "Cont", salir: "Ieși din cont",
@@ -56,21 +77,27 @@ const T = {
     demo: "Mod exemplu: date de probă, nu se trimite nimic la OneDrive.",
     errRed: "Nu s-a putut sincroniza. Se încearcă din nou.", nodatos: "Încă nu sunt date din Excel în acest dosar. Deschide Excelul pe calculator.",
     sinfrase: "Fraza vine când se deschide Excelul pe calculator.", nada: "Nimic",
-    semanaAnt: "Săptămâna trecută", semanaSig: "Săptămâna următoare", lei: "Lei", eur: "€"
+    semanaAnt: "Săptămâna trecută", semanaSig: "Săptămâna următoare", lei: "Lei", eur: "€",
+    tGasto: "Cheltuială", tLista: "Prezență", tCobro: "Încasare", tNota: "Frază"
   }
 };
 
 // ---------- Estado guardado en el teléfono ----------
 function lee(k, def) { try { const v = localStorage.getItem("simona." + k); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
-function guarda(k, v) { try { localStorage.setItem("simona." + k, JSON.stringify(v)); } catch (e) { /* sin espacio */ } }
+function guarda(k, v) { try { localStorage.setItem("simona." + k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 
 const ajustes = Object.assign({ idioma: "es", moneda: "RON", carpeta: CFG.carpeta || "Control clases/App" }, lee("ajustes", {}));
-let datos = lee("datos", null);          // último datos_app.json
-let ultimaSinc = lee("ultimaSinc", null); // ISO
-let cola = lee("cola", []);              // gastos: {id, archivo, texto, resumen..., estado}
+let datos = lee("datos", null);           // último datos_app.json
+let ultimaSinc = lee("ultimaSinc", null);
+let cola = lee("cola", []);               // acciones: {id, tipo, archivo, texto, estado, resumen, foto?}
+// Lo hecho en el teléfono que el Excel aún no ha recogido (se borra cuando datos_app.json lo trae en «importados»):
+let marcas = lee("marcas", {});           // {idClase: {acc, l: {idAlumno: código}}}
+let cobrados = lee("cobrados", {});       // {"idAlumno|fecha": acc}
+let notas = lee("notas", {});             // {idFrase: {n, acc}}
 let vista = "Inicio", semana = 0, aviso = "", sincronizando = false, ultimoIntento = 0;
 let pca = null, cuenta = null, instalable = null, listo = DEMO;
-const form = { cat: "", sub: "", fecha: "", importe: "", moneda: ajustes.moneda, nota: "", error: "" };
+let claseAbierta = null, listaTmp = {}, extrasTmp = [], alumnoCobro = null, cobroSel = {}, fechaCobro = "";
+const form = { cat: "", sub: "", fecha: "", importe: "", moneda: ajustes.moneda, nota: "", error: "", foto: null };
 
 function t(k, v) { let s = (T[ajustes.idioma] || T.es)[k] || T.es[k] || k; if (v) for (const x in v) s = s.replace("{" + x + "}", v[x]); return s; }
 function loc() { return ajustes.idioma === "ro" ? "ro-RO" : "es-ES"; }
@@ -78,12 +105,36 @@ function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ 
 function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 function deIso(s) { const p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
 function hoyIso() { return iso(new Date()); }
-function lunes(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const w = (x.getDay() + 6) % 7; x.setDate(x.getDate() - w); return x; }
+function lunes(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; }
 function sumaDias(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
 function dinero(n, m) { return Number(n).toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (m === "EUR" ? " €" : " lei"); }
 function fechaCorta(s) { const d = deIso(s); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0"); }
+function fechaLarga(s) { const x = deIso(s).toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" }); return x.charAt(0).toUpperCase() + x.slice(1); }
 function hora(d) { return d.toLocaleTimeString(loc(), { hour: "2-digit", minute: "2-digit" }); }
 function toast(m) { const e = document.getElementById("toast"); e.textContent = m; e.classList.add("ver"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("ver"), 2600); }
+function alumno(id) { return ((datos && datos.alumnos) || []).find(a => String(a.id) === String(id)); }
+function nombreAlumno(id) { const a = alumno(id); return a ? a.n : "#" + id; }
+function nuevoId() { return (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/-/g, ""); }
+function sello(d) { return iso(d).replace(/-/g, "") + "-" + [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, "0")).join(""); }
+function ahoraTexto(d) { const s = sello(d); return iso(d) + "T" + s.slice(9, 11) + ":" + s.slice(11, 13) + ":" + s.slice(13, 15); }
+function limpio(s) { return String(s == null ? "" : s).replace(/[\r\n=;]/g, " ").trim(); }
+
+// ---------- Acciones (lo que se manda al Excel) ----------
+// Cada acción es un archivo de texto «clave=valor» en Entrada/. Prefijos: gasto_, asist_, cobro_, nota_.
+function creaAccion(tipo, lineas, resumen, extra) {
+  const ahora = new Date(), id = nuevoId();
+  const a = Object.assign({
+    id: id, tipo: tipo, archivo: tipo + "_" + sello(ahora) + "_" + id.slice(0, 6) + ".txt", estado: DEMO ? "env" : "pend",
+    creado: ahora.toISOString(), resumen: resumen,
+    texto: ["formato=1", "id=" + id, "creado=" + ahoraTexto(ahora)].concat(lineas, ["origen=telefono"]).join("\r\n") + "\r\n"
+  }, extra || {});
+  cola.push(a);
+  const viejos = cola.filter(x => x.estado !== "pend");   // se guardan como mucho 40 ya enviados
+  if (viejos.length > 40) { const fuera = new Set(viejos.slice(0, viejos.length - 40).map(x => x.id)); cola = cola.filter(x => !fuera.has(x.id)); }
+  if (!guarda("cola", cola)) { cola.pop(); return null; }
+  if (!DEMO) sincroniza(true);
+  return a;
+}
 
 // ---------- Microsoft (inicio de sesión y OneDrive) ----------
 function cargaScript(src) { return new Promise((ok, mal) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = mal; document.head.appendChild(s); }); }
@@ -102,13 +153,8 @@ async function iniciaCuenta() {
 }
 
 async function token() {
-  try {
-    const r = await pca.acquireTokenSilent({ scopes: SCOPES, account: cuenta });
-    return r.accessToken;
-  } catch (e) {
-    if (e instanceof msal.InteractionRequiredAuthError) { aviso = "reentrar"; }
-    throw e;
-  }
+  try { return (await pca.acquireTokenSilent({ scopes: SCOPES, account: cuenta })).accessToken; }
+  catch (e) { if (e instanceof msal.InteractionRequiredAuthError) aviso = "reentrar"; throw e; }
 }
 
 function ruta(p) { return p.split("/").filter(Boolean).map(encodeURIComponent).join("/"); }
@@ -121,46 +167,70 @@ async function leeDatosOneDrive(carpeta) {
   return JSON.parse((await r.text()).replace(/^﻿/, ""));
 }
 
-async function subeGasto(g) {
+async function subeArchivo(sub, nombre, cuerpo, tipo) {
   const tk = await token();
-  const url = GRAPH + ruta(ajustes.carpeta + "/Entrada/" + g.archivo) + ":/content";
-  const put = () => fetch(url, { method: "PUT", headers: { Authorization: "Bearer " + tk, "Content-Type": "text/plain; charset=utf-8" }, body: g.texto });
+  const url = GRAPH + ruta(ajustes.carpeta + "/" + sub + "/" + nombre) + ":/content";
+  const put = () => fetch(url, { method: "PUT", headers: { Authorization: "Bearer " + tk, "Content-Type": tipo }, body: cuerpo });
   let r = await put();
-  if (r.status === 404) {
-    // Falta la subcarpeta Entrada: se crea y se reintenta.
+  if (r.status === 404) {   // falta la subcarpeta: se crea y se reintenta
     await fetch(GRAPH + ruta(ajustes.carpeta) + ":/children", {
       method: "POST", headers: { Authorization: "Bearer " + tk, "Content-Type": "application/json" },
-      body: JSON.stringify({ name: "Entrada", folder: {}, "@microsoft.graph.conflictBehavior": "replace" })
+      body: JSON.stringify({ name: sub, folder: {}, "@microsoft.graph.conflictBehavior": "replace" })
     });
     r = await put();
   }
   if (!r.ok) throw new Error("HTTP " + r.status);
 }
 
+async function envia(a) {
+  if (a.foto && a.foto.data) {
+    const blob = await (await fetch(a.foto.data)).blob();
+    await subeArchivo("Tickets", a.foto.nombre, blob, "image/jpeg");
+    delete a.foto.data; guarda("cola", cola);
+  }
+  await subeArchivo("Entrada", a.archivo, a.texto, "text/plain; charset=utf-8");
+}
+
 // ---------- Datos de ejemplo (sin clientId) ----------
+const EJEMPLO_URL = "datos_app_ejemplo.json";
 async function datosEjemplo() {
-  const j = await (await fetch("ejemplo/datos_app.json")).json();
-  const delta = Math.round((lunes(new Date()) - lunes(deIso(j.generado.slice(0, 10)))) / 86400000);
-  j.agenda.forEach(a => { a.f = iso(sumaDias(deIso(a.f), delta)); });
-  j.frases.forEach((f, i) => { f.f = iso(sumaDias(new Date(), i)); });
-  j.generado = iso(new Date()) + "T08:40:00";
+  const j = await (await fetch(EJEMPLO_URL, { cache: "no-store" })).json();
+  const base = deIso(j.generado.slice(0, 10));
+  const delta = Math.round((lunes(new Date()) - lunes(base)) / 86400000);
+  const mueve = f => iso(sumaDias(deIso(f), delta));
+  j.agenda.forEach(a => { a.f = mueve(a.f); if (a.id) a.id = a.f + a.id.slice(10); });
+  j.pendientes.forEach(p => { p.f = mueve(p.f); });
+  const dHoy = Math.round((deIso(hoyIso()) - base) / 86400000);
+  j.frases.forEach(f => { f.f = iso(sumaDias(deIso(f.f), dHoy)); });
+  j.generado = hoyIso() + "T08:40:00";
+  j.importados = [];
   return j;
 }
 
 // ---------- Sincronizar ----------
+function limpiaRecogidos() {
+  const hechos = new Set(((datos && datos.importados) || []).map(String));
+  if (!hechos.size) return;
+  for (const k in marcas) if (hechos.has(marcas[k].acc)) delete marcas[k];
+  for (const k in cobrados) if (hechos.has(cobrados[k])) delete cobrados[k];
+  for (const k in notas) if (hechos.has(notas[k].acc)) delete notas[k];
+  cola.forEach(a => { if (a.estado === "env" && hechos.has(a.id)) a.estado = "excel"; });
+  guarda("marcas", marcas); guarda("cobrados", cobrados); guarda("notas", notas); guarda("cola", cola);
+}
+
 async function sincroniza(forzar) {
   if (sincronizando) return;
   if (!forzar && Date.now() - ultimoIntento < 60000) return;
   sincronizando = true; ultimoIntento = Date.now();
   try {
     if (DEMO) {
-      datos = await datosEjemplo(); guarda("datos", datos);
+      if (!datos || !datos.alumnos || (datos.generado || "").slice(0, 10) !== hoyIso()) { datos = await datosEjemplo(); guarda("datos", datos); }
     } else if (cuenta && navigator.onLine) {
       aviso = "";
-      for (const g of cola.filter(x => x.estado === "pend")) {
-        await subeGasto(g); g.estado = "env"; g.enviado = new Date().toISOString(); guarda("cola", cola);
+      for (const a of cola.filter(x => x.estado === "pend")) {
+        await envia(a); a.estado = "env"; a.enviado = new Date().toISOString(); guarda("cola", cola);
       }
-      try { datos = await leeDatosOneDrive(ajustes.carpeta); guarda("datos", datos); }
+      try { datos = await leeDatosOneDrive(ajustes.carpeta); guarda("datos", datos); limpiaRecogidos(); }
       catch (e) { if (e.nodatos) aviso = "nodatos"; else throw e; }
       ultimaSinc = new Date().toISOString(); guarda("ultimaSinc", ultimaSinc);
     }
@@ -169,22 +239,58 @@ async function sincroniza(forzar) {
     if (!aviso) aviso = "errRed";
   } finally {
     sincronizando = false;
-    // Se guardan como mucho los 40 últimos gastos ya enviados.
-    const env = cola.filter(x => x.estado === "env");
-    if (env.length > 40) { const fuera = new Set(env.slice(0, env.length - 40).map(x => x.id)); cola = cola.filter(x => !fuera.has(x.id)); guarda("cola", cola); }
+    const viejos = cola.filter(x => x.estado !== "pend");   // se guardan como mucho 40 ya enviados
+    if (viejos.length > 40) { const fuera = new Set(viejos.slice(0, viejos.length - 40).map(x => x.id)); cola = cola.filter(x => !fuera.has(x.id)); guarda("cola", cola); }
     pinta();
   }
 }
 
+// ---------- Ayudas de datos ----------
+function eventosDe(f) { return ((datos && datos.agenda) || []).filter(a => a.f === f).sort((a, b) => (a.h || "").localeCompare(b.h || "")); }
+function esClase(a) { return a.id && (a.k === "GRUPO" || a.k === "ALUMNO") && a.x !== "cancelada"; }
+function listaDe(a) { return (marcas[a.id] && marcas[a.id].l) || a.lista || {}; }
+function precioClase(idAl, cod) { const al = alumno(idAl); return al && al.p ? al.p * (cod === "A2" ? 2 : 1) : 0; }
+
+// Clases A por cobrar: las del Excel, más las A marcadas en el teléfono, menos las ya cobradas en el teléfono.
+function porCobrar() {
+  const m = new Map();
+  ((datos && datos.pendientes) || []).forEach(p => m.set(p.id + "|" + p.f, Object.assign({ tel: false }, p)));
+  for (const idc in marcas) {
+    const f = idc.slice(0, 10);
+    for (const idAl in marcas[idc].l) {
+      const c = marcas[idc].l[idAl], k = idAl + "|" + f;
+      if (c === "A" || c === "A2") { if (!m.has(k)) m.set(k, { id: +idAl, f: f, c: c, imp: precioClase(idAl, c), mon: (alumno(idAl) || {}).mon || "RON", tel: true }); }
+      else m.delete(k);
+    }
+  }
+  for (const k in cobrados) m.delete(k);
+  return [...m.values()].sort((a, b) => a.f.localeCompare(b.f));
+}
+
+function totales(lista) {
+  const s = {}; lista.forEach(p => { s[p.mon] = (s[p.mon] || 0) + Number(p.imp || 0); });
+  return Object.keys(s).map(m => dinero(s[m], m)).join(" + ") || dinero(0, "RON");
+}
+
 // ---------- Pantallas ----------
-function lineaEvento(a) {
-  const marcas = (a.x === "movida" ? " ↪" : "") + (a.imp ? " ★" : "");
+function lineaEvento(a, tocable) {
+  const marcasTxt = (a.x === "movida" ? " ↪" : "") + (a.imp ? " ★" : "");
   const extra = a.x === "cancelada" ? " · " + t("cancelada") : (a.n ? " · " + esc(a.n) : "");
   const h = a.k === "FESTIVO" ? "" : esc(a.h || "");
-  return '<div class="ev' + (a.x === "cancelada" ? " cancelada" : "") + '" style="background:' + esc(a.bg || "#F1EFE8") + ";color:" + esc(a.fg || "#444441") + '">' +
-    '<span class="h">' + h + "</span><span>" + esc(a.t) + marcas + extra + "</span></div>";
+  const hecha = esClase(a) && Object.keys(listaDe(a)).length ? '<span class="ok">' + t("listaPasada") + "</span>" : "";
+  return "<div class=\"ev" + (a.x === "cancelada" ? " cancelada" : "") + (tocable && esClase(a) ? " toca" : "") + "\"" +
+    (tocable && esClase(a) ? ' data-clase="' + esc(a.id) + '"' : "") +
+    ' style="background:' + esc(a.bg || "#F1EFE8") + ";color:" + esc(a.fg || "#444441") + '">' +
+    '<span class="h">' + h + "</span><span style=\"flex:1\">" + esc(a.t) + marcasTxt + extra + "</span>" + hecha + "</div>";
 }
-function eventosDe(f) { return ((datos && datos.agenda) || []).filter(a => a.f === f).sort((a, b) => (a.h || "").localeCompare(b.h || "")); }
+function activaClases(raiz) {
+  raiz.querySelectorAll("[data-clase]").forEach(e => e.onclick = () => {
+    const ev = ((datos && datos.agenda) || []).find(a => a.id === e.dataset.clase);
+    if (!ev) return;
+    if (ev.f > hoyIso()) { toast(t("futura")); return; }
+    abreLista(ev);
+  });
+}
 
 function htmlAviso() {
   let s = "";
@@ -194,34 +300,157 @@ function htmlAviso() {
   return s;
 }
 
+function estrellas(fr) {
+  const n = (notas[fr.id] && notas[fr.id].n) || fr.nota || 0;
+  let s = '<div class="estrellas" role="group">';
+  for (let i = 1; i <= 5; i++) s += '<button class="est' + (i <= n ? " on" : "") + '" data-frase="' + esc(fr.id) + '" data-n="' + i + '" aria-label="' + i + '">' + (i <= n ? "★" : "☆") + "</button>";
+  return s + "</div>";
+}
+
+function puntua(idFrase, n) {
+  const fr = ((datos && datos.frases) || []).find(f => String(f.id) === String(idFrase));
+  if (!fr) return;
+  // Si ya había una nota de esa frase sin enviar, se sustituye.
+  cola = cola.filter(a => !(a.estado === "pend" && a.tipo === "nota" && a.frase === String(fr.id)));
+  const a = creaAccion("nota", ["tipo=Nota", "frase=" + fr.id, "fechafrase=" + fr.f, "estrellas=" + n],
+    "«" + fr.t.slice(0, 30) + (fr.t.length > 30 ? "…" : "") + "» " + "★".repeat(n), { frase: String(fr.id) });
+  if (!a) { toast(t("errEspacio")); return; }
+  notas[fr.id] = { n: n, acc: a.id }; guarda("notas", notas);
+  toast(t("notaGuardada")); pinta();
+}
+
 function pintaInicio() {
-  const hoy = new Date();
-  const fecha = hoy.toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" });
-  const fr = ((datos && datos.frases) || []).find(f => f.f === hoyIso());
+  const fecha = new Date().toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" });
+  const frases = (datos && datos.frases) || [];
+  const fr = frases.find(f => f.f === hoyIso()), frAyer = frases.find(f => f.f === iso(sumaDias(new Date(), -1)));
   const evs = eventosDe(hoyIso());
   const pend = cola.filter(x => x.estado === "pend").length;
   let estado = !navigator.onLine && !DEMO ? t("sinConex") : (ultimaSinc ? t("sinc", { h: hora(new Date(ultimaSinc)) }) : t("sincNunca"));
   if (pend) estado += " · " + t("pendientes", { n: pend });
-  document.getElementById("vInicio").innerHTML =
+  const v = document.getElementById("vInicio");
+  v.innerHTML =
     '<div class="peq">' + esc(fecha.charAt(0).toUpperCase() + fecha.slice(1)) + "</div>" +
     "<h1>" + esc(t("hola", { n: (datos && datos.nombre) || "Simona" })) + "</h1>" + htmlAviso() +
     '<div class="tarjeta frase"><div class="peq" style="color:var(--v)">' + t("fraseDia") + "</div>" +
-    (fr ? '<div class="t">' + esc(fr.t) + "</div>" + (fr.tr ? '<div class="tr">' + esc(fr.tr) + "</div>" : "") + (fr.a ? '<div class="a">— ' + esc(fr.a) + "</div>" : "")
-        : '<div class="tr">' + t("sinfrase") + "</div>") + "</div>" +
-    '<div class="tarjeta"><div class="peq">' + t("hoy") + "</div>" +
-    (evs.length ? evs.map(lineaEvento).join("") : '<div class="vacio">' + t("nadaHoy") + "</div>") + "</div>" +
+    (fr ? '<div class="t">' + esc(fr.t) + "</div>" + (fr.tr ? '<div class="tr">' + esc(fr.tr) + "</div>" : "") + (fr.a ? '<div class="a">— ' + esc(fr.a) + "</div>" : "") + estrellas(fr)
+        : '<div class="tr">' + t("sinfrase") + "</div>") +
+    (frAyer ? '<div class="ayer"><span class="peq" style="color:var(--v)">' + t("ayer") + ": «" + esc(frAyer.t.length > 40 ? frAyer.t.slice(0, 40) + "…" : frAyer.t) + "»</span>" + estrellas(frAyer) + "</div>" : "") + "</div>" +
+    '<div class="tarjeta"><div class="peq">' + t("hoy") + (evs.some(esClase) ? " · " + t("tocaLista") : "") + "</div>" +
+    (evs.length ? evs.map(a => lineaEvento(a, true)).join("") : '<div class="vacio">' + t("nadaHoy") + "</div>") + "</div>" +
     '<button class="principal" style="margin-top:16px" id="bApuntar">+ ' + t("apuntar") + "</button>" +
     (instalable ? '<button style="margin-top:10px;width:100%" class="bInstalar">' + t("instalar") + "</button>" : "") +
     '<div class="peq" style="text-align:center;margin-top:12px">' + esc(estado) + "</div>";
-  document.getElementById("bApuntar").onclick = () => irA("Gasto");
+  v.querySelector("#bApuntar").onclick = () => irA("Gasto");
+  v.querySelectorAll("[data-frase]").forEach(b => b.onclick = () => puntua(b.dataset.frase, +b.dataset.n));
+  activaClases(v);
+}
+
+// ----- Pasar lista -----
+function abreLista(ev) {
+  claseAbierta = ev; listaTmp = Object.assign({}, listaDe(ev));
+  extrasTmp = Object.keys(listaTmp).filter(id => !(ev.al || []).map(String).includes(id));
+  vista = "Lista"; pinta(); window.scrollTo(0, 0);
+}
+
+function pintaLista() {
+  const ev = claseAbierta, v = document.getElementById("vLista");
+  const ids = (ev.al || []).map(String).concat(extrasTmp);
+  const otros = ((datos && datos.alumnos) || []).filter(a => !ids.includes(String(a.id))).sort((a, b) => a.n.localeCompare(b.n));
+  let h = '<button class="volver" id="bVolver">‹ ' + t("volver") + "</button>" +
+    "<h2>" + t("pasarLista") + "</h2>" +
+    '<div class="ev" style="background:' + esc(ev.bg) + ";color:" + esc(ev.fg) + '"><span class="h">' + esc(ev.h) + "</span><span>" + esc(ev.t) + "</span></div>" +
+    '<div class="peq" style="margin:6px 0 4px">' + esc(fechaLarga(ev.f)) + " · " + t("leyenda") + "</div>";
+  if (!ids.length) h += '<div class="aviso">' + t("sinAlumnosClase") + "</div>";
+  h += ids.map(id => {
+    const al = alumno(id) || { n: "#" + id, cat: "" };
+    return '<div class="alumno"><div><b>' + esc(al.n) + '</b><div class="peq">' + esc(al.cat || "") + "</div></div>" +
+      '<div class="codigos">' + CODIGOS.map(c => '<button class="cod' + (listaTmp[id] === c ? " on cod" + c : "") + '" data-al="' + esc(id) + '" data-c="' + c + '">' + (c === "X" ? "✕" : c) + "</button>").join("") + "</div></div>";
+  }).join("");
+  if (otros.length) h += '<label for="sExtra">' + t("anadirAlumno") + '</label><select id="sExtra"><option value="">' + t("elegirAlumno") + "</option>" +
+    otros.map(a => '<option value="' + esc(a.id) + '">' + esc(a.n) + (a.g ? " (" + esc(a.g) + ")" : "") + "</option>").join("") + "</select>";
+  h += '<div class="error" id="eLista"></div><button class="principal" id="bGuardaLista">' + t("guardar") + "</button>" +
+    '<div class="peq" style="margin-top:8px">✕ = ' + t("noVino") + "</div>";
+  v.innerHTML = h;
+  v.querySelector("#bVolver").onclick = () => irA("Inicio");
+  v.querySelectorAll("[data-al]").forEach(b => b.onclick = () => {
+    listaTmp[b.dataset.al] = listaTmp[b.dataset.al] === b.dataset.c ? undefined : b.dataset.c;
+    if (!listaTmp[b.dataset.al]) delete listaTmp[b.dataset.al];
+    pintaLista();
+  });
+  const se = v.querySelector("#sExtra"); if (se) se.onchange = () => { if (se.value) { extrasTmp.push(se.value); pintaLista(); } };
+  v.querySelector("#bGuardaLista").onclick = () => {
+    const ids2 = Object.keys(listaTmp);
+    if (!ids2.length) { v.querySelector("#eLista").textContent = t("errLista"); return; }
+    const resumen = ev.t + " · " + fechaCorta(ev.f) + " · " + ids2.map(id => nombreAlumno(id).split(" ")[0] + " " + (listaTmp[id] === "X" ? "✕" : listaTmp[id])).join(", ");
+    const a = creaAccion("asist", ["tipo=Asistencia", "clase=" + limpio(ev.id), "fecha=" + ev.f, "hora=" + limpio(ev.h), "grupo=" + limpio(ev.k === "GRUPO" ? ev.t : "")]
+      .concat(ids2.map(id => "alumno=" + id + ";" + listaTmp[id])), resumen);
+    if (!a) { toast(t("errEspacio")); return; }
+    marcas[ev.id] = { acc: a.id, l: Object.assign({}, listaTmp) }; guarda("marcas", marcas);
+    toast(t("listaGuardada")); irA("Inicio");
+  };
+}
+
+// ----- Cobros -----
+function pintaCobros() {
+  const v = document.getElementById("vCobros"), todos = porCobrar();
+  if (alumnoCobro !== null) { pintaCobroAlumno(v, todos.filter(p => String(p.id) === String(alumnoCobro))); return; }
+  const porAl = {};
+  todos.forEach(p => { (porAl[p.id] = porAl[p.id] || []).push(p); });
+  const orden = Object.keys(porAl).sort((a, b) => nombreAlumno(a).localeCompare(nombreAlumno(b)));
+  v.innerHTML = "<h2>" + t("cobrosTit") + "</h2>" + htmlAviso() +
+    (orden.length ? orden.map(id => '<div class="tarjeta toca fila-al" data-cobro="' + esc(id) + '"><div><b>' + esc(nombreAlumno(id)) + '</b><div class="peq">' +
+      (porAl[id].length === 1 ? t("clase1") : t("clases", { n: porAl[id].length })) + " · " + porAl[id].map(p => fechaCorta(p.f) + (p.c === "A2" ? "×2" : "")).join(", ") + "</div></div>" +
+      '<div class="importe">' + totales(porAl[id]) + " ›</div></div>").join("")
+      : '<div class="tarjeta vacio">' + t("nadieDebe") + "</div>");
+  v.querySelectorAll("[data-cobro]").forEach(e => e.onclick = () => {
+    alumnoCobro = e.dataset.cobro; cobroSel = {}; fechaCobro = hoyIso();
+    porCobrar().filter(p => String(p.id) === alumnoCobro).forEach(p => { cobroSel[p.f] = true; });
+    pintaCobros(); window.scrollTo(0, 0);
+  });
+}
+
+function pintaCobroAlumno(v, lista) {
+  const sel = lista.filter(p => cobroSel[p.f]);
+  v.innerHTML = '<button class="volver" id="bVolver">‹ ' + t("volver") + "</button><h2>" + esc(nombreAlumno(alumnoCobro)) + "</h2>" +
+    '<div class="peq">' + t("marcaPaga") + "</div>" +
+    lista.map(p => '<label class="check"><input type="checkbox" data-f="' + p.f + '"' + (cobroSel[p.f] ? " checked" : "") + "><span>" + esc(fechaLarga(p.f)) +
+      (p.c === "A2" ? " · ×2" : "") + (p.tel ? ' <span class="peq">(' + t("delTelefono") + ")</span>" : "") + "</span><b>" + dinero(p.imp, p.mon) + "</b></label>").join("") +
+    '<label for="iFechaCobro">' + t("fechaCobro") + '</label><input id="iFechaCobro" type="date" value="' + esc(fechaCobro) + '">' +
+    '<div class="total">' + t("total") + ": <b>" + (sel.length ? totales(sel) : "—") + "</b></div>" +
+    '<div class="error" id="eCobro"></div><button class="principal" id="bGuardaCobro">' + t("guardarCobro") + "</button>";
+  v.querySelector("#bVolver").onclick = () => { alumnoCobro = null; pintaCobros(); };
+  v.querySelector("#iFechaCobro").onchange = e => { fechaCobro = e.target.value; };
+  v.querySelectorAll("[data-f]").forEach(c => c.onchange = () => { cobroSel[c.dataset.f] = c.checked; pintaCobroAlumno(v, lista); });
+  v.querySelector("#bGuardaCobro").onclick = () => {
+    if (!sel.length) { v.querySelector("#eCobro").textContent = t("errCobro"); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaCobro)) { v.querySelector("#eCobro").textContent = t("errFecha"); return; }
+    const a = creaAccion("cobro", ["tipo=Cobro", "alumno=" + alumnoCobro, "fechacobro=" + fechaCobro]
+      .concat(sel.map(p => "clase=" + p.f + ";" + p.c + ";" + Number(p.imp).toFixed(2) + ";" + p.mon)),
+      nombreAlumno(alumnoCobro) + " · " + totales(sel));
+    if (!a) { toast(t("errEspacio")); return; }
+    sel.forEach(p => { cobrados[p.id + "|" + p.f] = a.id; }); guarda("cobrados", cobrados);
+    toast(t("cobroGuardado")); alumnoCobro = null; pintaCobros();
+  };
+}
+
+// ----- Gasto -----
+function reduceFoto(file) {
+  return new Promise((ok, mal) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const max = 1280, k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      ok(c.toDataURL("image/jpeg", 0.7));
+    };
+    img.onerror = mal; img.src = url;
+  });
 }
 
 function pintaGasto() {
   const cats = (datos && datos.categorias) || [];
   if (!form.fecha) form.fecha = hoyIso();
-  const c = cats.find(x => x.cat === form.cat);
-  const subs = c ? c.subs || [] : [];
-  const ult = cola.slice(-15).reverse();
+  const c = cats.find(x => x.cat === form.cat), subs = c ? c.subs || [] : [];
   let h = "<h2>" + t("nuevoGasto") + "</h2>" + htmlAviso();
   if (!cats.length) h += '<div class="aviso">' + t("sinCats") + "</div>";
   h += "<label>" + t("categoria") + '</label><div class="chips">' +
@@ -234,46 +463,58 @@ function pintaGasto() {
     '<span class="chip mon' + (form.moneda === "RON" ? " on" : "") + '" data-mon="RON">' + t("lei") + "</span>" +
     '<span class="chip mon' + (form.moneda === "EUR" ? " on" : "") + '" data-mon="EUR">' + t("eur") + "</span></div>" +
     '<label for="iNota">' + t("nota") + '</label><input id="iNota" maxlength="80" value="' + esc(form.nota) + '">' +
+    "<label>" + t("foto") + "</label>" +
+    (form.foto ? '<div class="foto"><img src="' + form.foto + '" alt=""><button id="bQuitaFoto">' + t("quitarFoto") + "</button></div>"
+      : '<label class="boton camara">📷 ' + t("hacerFoto") + '<input id="iFoto" type="file" accept="image/*" capture="environment" hidden></label>') +
     '<div class="error" id="eForm">' + esc(form.error) + "</div>" +
     '<button class="principal" id="bGuardar">' + t("guardar") + "</button>";
+  const ult = cola.slice(-15).reverse();
+  const tipoTxt = { gasto: t("tGasto"), asist: t("tLista"), cobro: t("tCobro"), nota: t("tNota") };
   if (ult.length) h += '<div class="tarjeta"><div class="peq">' + t("ultimos") + '</div><div class="lista">' +
-    ult.map(g => "<div><span>" + fechaCorta(g.fecha) + " · " + esc(g.cat) + (g.sub ? " › " + esc(g.sub) : "") + "<br><b>" + dinero(g.importe, g.moneda) + "</b></span>" +
-      '<span class="estado ' + g.estado + '">' + (g.estado === "pend" ? "⏳ " + t("pend") + '<br><a href="#" data-quitar="' + g.id + '">' + t("quitar") + "</a>" : "✓ " + t("env")) + "</span></div>").join("") + "</div></div>";
+    ult.map(a => '<div><span><span class="peq">' + esc(tipoTxt[a.tipo] || a.tipo) + "</span><br>" + esc(a.resumen || "") + (a.foto ? " 📷" : "") + "</span>" +
+      '<span class="estado ' + a.estado + '">' + (a.estado === "pend" ? "⏳ " + t("pend") + '<br><a href="#" data-quitar="' + a.id + '">' + t("quitar") + "</a>"
+        : a.estado === "excel" ? "✓✓ " + t("enExcel") : "✓ " + t("env")) + "</span></div>").join("") + "</div></div>";
   const v = document.getElementById("vGasto"); v.innerHTML = h;
 
-  const guardaCampos = () => { form.fecha = v.querySelector("#iFecha").value; form.importe = v.querySelector("#iImporte").value; form.nota = v.querySelector("#iNota").value; };
-  v.querySelectorAll("[data-cat]").forEach(e => e.onclick = () => { guardaCampos(); form.cat = e.dataset.cat; form.sub = ""; form.error = ""; pintaGasto(); });
-  v.querySelectorAll("[data-sub]").forEach(e => e.onclick = () => { guardaCampos(); form.sub = e.dataset.sub; form.error = ""; pintaGasto(); });
-  v.querySelectorAll("[data-mon]").forEach(e => e.onclick = () => { guardaCampos(); form.moneda = e.dataset.mon; pintaGasto(); });
+  const campos = () => { form.fecha = v.querySelector("#iFecha").value; form.importe = v.querySelector("#iImporte").value; form.nota = v.querySelector("#iNota").value; };
+  v.querySelectorAll("[data-cat]").forEach(e => e.onclick = () => { campos(); form.cat = e.dataset.cat; form.sub = ""; form.error = ""; pintaGasto(); });
+  v.querySelectorAll("[data-sub]").forEach(e => e.onclick = () => { campos(); form.sub = e.dataset.sub; form.error = ""; pintaGasto(); });
+  v.querySelectorAll("[data-mon]").forEach(e => e.onclick = () => { campos(); form.moneda = e.dataset.mon; pintaGasto(); });
   v.querySelector("#iImporte").oninput = () => { v.querySelector("#eForm").textContent = ""; form.error = ""; };
+  const fi = v.querySelector("#iFoto");
+  if (fi) fi.onchange = async () => { if (!fi.files[0]) return; campos(); try { form.foto = await reduceFoto(fi.files[0]); } catch (e) { form.foto = null; } pintaGasto(); };
+  const qf = v.querySelector("#bQuitaFoto"); if (qf) qf.onclick = () => { campos(); form.foto = null; pintaGasto(); };
   v.querySelectorAll("[data-quitar]").forEach(e => e.onclick = ev => {
     ev.preventDefault(); if (!confirm(t("quitarQ"))) return;
-    cola = cola.filter(x => !(x.id === e.dataset.quitar && x.estado === "pend")); guarda("cola", cola); pinta();
+    const a = cola.find(x => x.id === e.dataset.quitar && x.estado === "pend");
+    if (a) deshaz(a);
+    cola = cola.filter(x => x !== a); guarda("cola", cola); pinta();
   });
-  v.querySelector("#bGuardar").onclick = () => { guardaCampos(); guardaGasto(subs.length > 0); };
+  v.querySelector("#bGuardar").onclick = () => { campos(); guardaGasto(subs.length > 0); };
+}
+
+// Al quitar una acción no enviada, se quita también su efecto en pantalla.
+function deshaz(a) {
+  for (const k in marcas) if (marcas[k].acc === a.id) delete marcas[k];
+  for (const k in cobrados) if (cobrados[k] === a.id) delete cobrados[k];
+  for (const k in notas) if (notas[k].acc === a.id) delete notas[k];
+  guarda("marcas", marcas); guarda("cobrados", cobrados); guarda("notas", notas);
 }
 
 function guardaGasto(haySubs) {
   const imp = parseFloat(String(form.importe).replace(/\s/g, "").replace(",", "."));
   form.error = !form.cat ? t("errCat") : (haySubs && !form.sub) ? t("errSub") : !(imp > 0) ? t("errImp") : !/^\d{4}-\d{2}-\d{2}$/.test(form.fecha) ? t("errFecha") : "";
   if (form.error) { pintaGasto(); return; }
-  const ahora = new Date();
-  const id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/-/g, "");
-  const sello = iso(ahora).replace(/-/g, "") + "-" + [ahora.getHours(), ahora.getMinutes(), ahora.getSeconds()].map(n => String(n).padStart(2, "0")).join("");
-  const limpio = s => String(s || "").replace(/[\r\n=]/g, " ").trim();
-  const g = {
-    id: id, archivo: "gasto_" + sello + "_" + id.slice(0, 6) + ".txt", fecha: form.fecha, cat: form.cat, sub: form.sub,
-    importe: Math.round(imp * 100) / 100, moneda: form.moneda, nota: limpio(form.nota), estado: "pend", creado: ahora.toISOString()
-  };
-  g.texto = ["formato=1", "id=" + g.id, "creado=" + iso(ahora) + "T" + sello.slice(9, 11) + ":" + sello.slice(11, 13) + ":" + sello.slice(13, 15),
-    "fecha=" + g.fecha, "tipo=Gasto", "categoria=" + limpio(g.cat), "subcategoria=" + limpio(g.sub),
-    "importe=" + g.importe.toFixed(2), "moneda=" + g.moneda, "nota=" + g.nota, "origen=telefono"].join("\r\n") + "\r\n";
-  if (DEMO) g.estado = "env";
-  cola.push(g); guarda("cola", cola);
-  form.sub = ""; form.importe = ""; form.nota = ""; form.error = ""; form.fecha = hoyIso();
+  const importe = Math.round(imp * 100) / 100, ahora = new Date();
+  const foto = form.foto ? { nombre: "ticket_" + sello(ahora) + "_" + nuevoId().slice(0, 6) + ".jpg", data: form.foto } : null;
+  const a = creaAccion("gasto", ["fecha=" + form.fecha, "tipo=Gasto", "categoria=" + limpio(form.cat), "subcategoria=" + limpio(form.sub),
+    "importe=" + importe.toFixed(2), "moneda=" + form.moneda, "nota=" + limpio(form.nota), "foto=" + (foto ? foto.nombre : "")],
+    fechaCorta(form.fecha) + " · " + form.cat + (form.sub ? " › " + form.sub : "") + " · " + dinero(importe, form.moneda), foto ? { foto: foto } : null);
+  if (!a) { form.error = t("errEspacio"); pintaGasto(); return; }
+  if (DEMO && a.foto) delete a.foto.data;
+  form.sub = ""; form.importe = ""; form.nota = ""; form.error = ""; form.fecha = hoyIso(); form.foto = null;
   toast(DEMO ? t("guardadoDemo") : t("guardado"));
   pintaGasto();
-  if (!DEMO) sincroniza(true);
 }
 
 function pintaAgenda() {
@@ -285,15 +526,16 @@ function pintaAgenda() {
     const d = sumaDias(lun, i), f = iso(d), evs = eventosDe(f), esHoy = f === hoyIso();
     const nom = d.toLocaleDateString(loc(), { weekday: "long", day: "numeric" });
     h += '<div class="dia' + (esHoy ? " hoy" : "") + '">' + esc(nom.charAt(0).toUpperCase() + nom.slice(1)) + (esHoy ? " · " + t("hoy").toLowerCase() : "") + "</div>" +
-      (evs.length ? evs.map(lineaEvento).join("") : '<div class="vacio">' + t("nada") + "</div>");
+      (evs.length ? evs.map(a => lineaEvento(a, f <= hoyIso())).join("") : '<div class="vacio">' + t("nada") + "</div>");
   }
-  if (datos && datos.generado) {
-    const g = new Date(datos.generado);
+  const g = datos && datos.generado ? new Date(datos.generado) : null;
+  if (g && !isNaN(g)) {
     h += '<div class="peq" style="text-align:center;margin-top:16px">' + esc(t("actualizada", { f: g.toLocaleDateString(loc(), { day: "numeric", month: "short" }) + " " + hora(g) })) + "</div>";
   }
   const v = document.getElementById("vAgenda"); v.innerHTML = h;
   v.querySelector("#bAnt").onclick = () => { semana--; pintaAgenda(); };
   v.querySelector("#bSig").onclick = () => { semana++; pintaAgenda(); };
+  activaClases(v);
 }
 
 function pintaAjustes() {
@@ -308,8 +550,8 @@ function pintaAjustes() {
     '<div class="peq" id="rCarpeta" style="margin-top:8px"></div>' +
     '<button class="principal" style="margin-top:16px" id="bActualizar">' + t("actualizar") + "</button>" +
     (instalable ? '<button style="margin-top:10px;width:100%" class="bInstalar">' + t("instalar") + "</button>" : "") +
-    (cuenta ? '<div class="tarjeta"><div class="peq">' + t("cuenta") + "</div><div style=\"margin:6px 0 10px\">" + esc(cuenta.username || cuenta.name || "") + '</div><button id="bSalir">' + t("salir") + "</button></div>" : "") +
-    '<div class="peq" style="text-align:center;margin-top:16px">' + t("version") + " " + esc(CFG.version || "1.0") + (DEMO ? " · demo" : "") + "</div>";
+    (cuenta ? '<div class="tarjeta"><div class="peq">' + t("cuenta") + '</div><div style="margin:6px 0 10px">' + esc(cuenta.username || cuenta.name || "") + '</div><button id="bSalir">' + t("salir") + "</button></div>" : "") +
+    '<div class="peq" style="text-align:center;margin-top:16px">' + t("version") + " " + esc(CFG.version || "1") + (DEMO ? " · demo" : "") + "</div>";
   v.querySelectorAll("[data-idioma]").forEach(e => e.onclick = () => { ajustes.idioma = e.dataset.idioma; guarda("ajustes", ajustes); document.documentElement.lang = ajustes.idioma; pinta(); });
   v.querySelectorAll("[data-moneda]").forEach(e => e.onclick = () => { ajustes.moneda = e.dataset.moneda; form.moneda = ajustes.moneda; guarda("ajustes", ajustes); pinta(); });
   v.querySelector("#bCarpeta").onclick = () => { ajustes.carpeta = v.querySelector("#iCarpeta").value.trim().replace(/^\/+|\/+$/g, ""); guarda("ajustes", ajustes); toast("✓"); };
@@ -325,26 +567,28 @@ function pintaAjustes() {
 
 function pintaEntrar() {
   document.getElementById("vEntrar").innerHTML = '<div style="text-align:center;padding-top:40px"><img src="icon-192.png" width="96" height="96" alt="" style="border-radius:22px">' +
-    "<h1 style=\"margin-top:18px\">" + t("entrarTit") + '</h1><p class="peq" style="font-size:15px;line-height:1.5">' + t("entrarTxt") + "</p>" +
+    '<h1 style="margin-top:18px">' + t("entrarTit") + '</h1><p class="peq" style="font-size:15px;line-height:1.5">' + t("entrarTxt") + "</p>" +
     '<button class="principal" id="bEntrar">' + t("entrar") + "</button>" +
     '<div class="seg" style="margin-top:20px"><span class="chip mon' + (ajustes.idioma === "es" ? " on" : "") + '" data-idioma="es">Español</span><span class="chip mon' + (ajustes.idioma === "ro" ? " on" : "") + '" data-idioma="ro">Română</span></div></div>';
   document.getElementById("bEntrar").onclick = () => { if (pca) pca.loginRedirect({ scopes: SCOPES }); else location.reload(); };
   document.querySelectorAll("#vEntrar [data-idioma]").forEach(e => e.onclick = () => { ajustes.idioma = e.dataset.idioma; guarda("ajustes", ajustes); pinta(); });
 }
 
+const VISTAS = { Inicio: pintaInicio, Gasto: pintaGasto, Cobros: pintaCobros, Agenda: pintaAgenda, Ajustes: pintaAjustes, Lista: pintaLista };
 function pinta() {
   document.querySelectorAll("nav [data-i]").forEach(e => e.textContent = t(e.dataset.i));
   const sinCuenta = !DEMO && listo && !cuenta;
+  if (vista === "Lista" && !claseAbierta) vista = "Inicio";
   document.getElementById("nav").classList.toggle("oculto", sinCuenta);
-  ["Inicio", "Gasto", "Agenda", "Ajustes", "Entrar"].forEach(n => document.getElementById("v" + n).classList.toggle("oculto", sinCuenta ? n !== "Entrar" : n !== vista));
+  Object.keys(VISTAS).concat("Entrar").forEach(n => document.getElementById("v" + n).classList.toggle("oculto", sinCuenta ? n !== "Entrar" : n !== vista));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === vista));
   if (sinCuenta) { pintaEntrar(); return; }
-  ({ Inicio: pintaInicio, Gasto: pintaGasto, Agenda: pintaAgenda, Ajustes: pintaAjustes })[vista]();
+  VISTAS[vista]();
   document.querySelectorAll(".bInstalar").forEach(b => b.onclick = async () => { if (!instalable) return; instalable.prompt(); await instalable.userChoice; instalable = null; pinta(); });
   const br = document.getElementById("bReentrar"); if (br) br.onclick = () => pca.acquireTokenRedirect({ scopes: SCOPES, account: cuenta });
 }
 
-function irA(v) { vista = v; if (v === "Agenda") semana = 0; pinta(); window.scrollTo(0, 0); }
+function irA(v) { vista = v; if (v === "Agenda") semana = 0; if (v === "Cobros") alumnoCobro = null; if (v !== "Lista") claseAbierta = null; pinta(); window.scrollTo(0, 0); }
 
 // ---------- Arranque ----------
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => irA(b.dataset.v));
