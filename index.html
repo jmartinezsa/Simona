@@ -9,7 +9,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--v:#534AB7;--v2:#3C3489;--v0:#EEEDFE;--c:#D85A30;--c0:#FAECE7;--c2:#712B13;--fondo:#F7F6FB;--blanco:#fff;--txt:#1f1f1f;--gris:#6b6a66;--borde:#e3e1ea;--ok:#3B6D11;--mal:#A32D2D}
+:root{--az:#185FA5;--v:#534AB7;--v2:#3C3489;--v0:#EEEDFE;--c:#D85A30;--c0:#FAECE7;--c2:#712B13;--fondo:#F7F6FB;--blanco:#fff;--txt:#1f1f1f;--gris:#6b6a66;--borde:#e3e1ea;--ok:#3B6D11;--mal:#A32D2D}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--fondo);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;-webkit-tap-highlight-color:transparent}
 main{max-width:520px;margin:0 auto;padding:16px 16px 96px}
@@ -17,6 +17,13 @@ h1{font-size:22px;font-weight:600;margin:2px 0 0}
 h2{font-size:19px;font-weight:600;margin:0 0 12px}
 .peq{font-size:13px;color:var(--gris)}
 .tarjeta{background:var(--blanco);border:1px solid var(--borde);border-radius:16px;padding:14px;margin-top:14px}
+.resumen .disp{font-size:34px;font-weight:800;color:var(--ok);text-align:center;margin-top:2px}
+.resumen .disp.neg{color:var(--mal)}
+.resumen .linea{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;font-size:15px}
+.resumen .sep{border-top:1px solid var(--borde);padding-top:12px}
+.resumen .linea b{font-size:17px}
+.barra{height:10px;border-radius:6px;overflow:hidden;display:flex;margin:6px 0 4px}
+.barra div{height:100%;border-radius:6px}
 .frase{background:var(--v0);border:none}
 .frase .t{font-family:Georgia,"Times New Roman",serif;font-size:19px;line-height:1.45;color:var(--v2);margin-top:6px}
 .frase .tr{font-size:14px;color:var(--v);margin-top:8px}

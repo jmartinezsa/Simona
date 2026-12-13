@@ -44,7 +44,9 @@ const T = {
     errRed: "No se pudo sincronizar. Se volverá a intentar.", nodatos: "Aún no hay datos del Excel en esa carpeta. Abre el Excel en el ordenador.",
     sinfrase: "La frase llegará cuando se abra el Excel en el ordenador.", nada: "Nada",
     semanaAnt: "Semana anterior", semanaSig: "Semana siguiente", lei: "Lei", eur: "€",
-    tGasto: "Gasto", tLista: "Lista", tCobro: "Cobro", tNota: "Frase"
+    tGasto: "Gasto", tLista: "Lista", tCobro: "Cobro", tNota: "Frase",
+    disponible: "Disponible", facturado: "Facturado {m}", gastado: "Gastado {m}",
+    cobradoPend: "Cobrado {c} ({p} %) · Pendiente {f}", delPresu: "{p} % del presupuesto ({t})", cifrasDe: "Cifras del Excel del {f}"
   },
   ro: {
     inicio: "Acasă", gasto: "Cheltuială", cobros: "Încasări", agenda: "Agenda", ajustes: "Setări",
@@ -78,7 +80,9 @@ const T = {
     errRed: "Nu s-a putut sincroniza. Se încearcă din nou.", nodatos: "Încă nu sunt date din Excel în acest dosar. Deschide Excelul pe calculator.",
     sinfrase: "Fraza vine când se deschide Excelul pe calculator.", nada: "Nimic",
     semanaAnt: "Săptămâna trecută", semanaSig: "Săptămâna următoare", lei: "Lei", eur: "€",
-    tGasto: "Cheltuială", tLista: "Prezență", tCobro: "Încasare", tNota: "Frază"
+    tGasto: "Cheltuială", tLista: "Prezență", tCobro: "Încasare", tNota: "Frază",
+    disponible: "Disponibil", facturado: "Facturat {m}", gastado: "Cheltuit {m}",
+    cobradoPend: "Încasat {c} ({p} %) · De încasat {f}", delPresu: "{p} % din buget ({t})", cifrasDe: "Cifre din Excel de la {f}"
   }
 };
 
@@ -204,6 +208,7 @@ async function datosEjemplo() {
   j.frases.forEach(f => { f.f = iso(sumaDias(deIso(f.f), dHoy)); });
   j.generado = hoyIso() + "T08:40:00";
   j.importados = [];
+  if (j.resumen) j.resumen.mes = hoyIso().slice(0, 7);
   return j;
 }
 
@@ -319,6 +324,50 @@ function puntua(idFrase, n) {
   toast(t("notaGuardada")); pinta();
 }
 
+// ----- Resumen del mes (Inicio): cifras del Excel más los gastos del teléfono que el Excel aún no ha recogido -----
+function campo(texto, k) { const m = new RegExp("(?:^|\\n)" + k + "=([^\\r\\n]*)").exec(texto || ""); return m ? m[1] : ""; }
+function entero(n) { return Math.round(Number(n) || 0).toLocaleString(loc(), { useGrouping: "always" }); }
+function resumenMes() {
+  const r0 = datos && datos.resumen;
+  if (!r0 || typeof r0 !== "object") return null;
+  const r = Object.assign({ fact: 0, cob: 0, pend: 0, gas: 0, presu: 0, disp: 0, dispEur: 0 }, r0);
+  cola.forEach(a => {
+    if (a.tipo !== "gasto" || a.estado === "excel") return;
+    const f = campo(a.texto, "fecha"), imp = parseFloat(campo(a.texto, "importe")) || 0;
+    if (campo(a.texto, "moneda") === "EUR") { r.dispEur -= imp; return; }
+    r.disp -= imp;
+    if (f.slice(0, 7) === r.mes) r.gas += imp;
+  });
+  return r;
+}
+function barra(pc, color, fondo) {
+  const w = Math.max(0, Math.min(100, Math.round(pc)));
+  return '<div class="barra" style="background:' + fondo + '"><div style="width:' + w + "%;background:" + color + '"></div></div>';
+}
+function htmlResumen() {
+  const r = resumenMes();
+  if (!r) return "";
+  const p = (r.mes || "").split("-");
+  const mes = p.length === 2 ? new Date(+p[0], +p[1] - 1, 1).toLocaleDateString(loc(), { month: "short" }).replace(".", "") : "";
+  const pcCob = r.fact > 0 ? r.cob / r.fact * 100 : 0;
+  const gen = (datos.generado || "").slice(0, 16);
+  const genTxt = gen ? fechaCorta(gen.slice(0, 10)) + " " + gen.slice(11, 16) : "";
+  let s = '<div class="tarjeta resumen"><div class="peq">' + t("disponible") + "</div>" +
+    '<div class="disp' + (r.disp < 0 ? " neg" : "") + '">' + entero(r.disp) + " lei</div>" +
+    (Math.abs(r.dispEur) >= 0.5 ? '<div class="peq" style="text-align:center">+ ' + entero(r.dispEur) + " €</div>" : "") +
+    '<div class="linea sep"><span>' + esc(t("facturado", { m: mes })) + '</span><b style="color:var(--az)">' + entero(r.fact) + " lei</b></div>";
+  if (r.fact > 0) s += barra(pcCob, "var(--az)", "#B5D4F4") +
+    '<div class="peq">' + t("cobradoPend", { c: entero(r.cob), p: Math.round(pcCob), f: entero(r.fact - r.cob) }) + "</div>";
+  s += '<div class="linea"><span>' + esc(t("gastado", { m: mes })) + '</span><b style="color:var(--c)">' + entero(r.gas) + " lei</b></div>";
+  if (r.presu > 0) {
+    const pc = r.gas / r.presu * 100;
+    s += barra(pc, pc > 100 ? "var(--mal)" : (pc >= 80 ? "#EF9F27" : "var(--c)"), "#eeeeee") +
+      '<div class="peq">' + t("delPresu", { p: Math.round(pc), t: entero(r.presu) }) + "</div>";
+  }
+  if (genTxt) s += '<div class="peq" style="text-align:right;margin-top:8px;font-size:11px">' + esc(t("cifrasDe", { f: genTxt })) + "</div>";
+  return s + "</div>";
+}
+
 function pintaInicio() {
   const fecha = new Date().toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" });
   const frases = (datos && datos.frases) || [];
@@ -331,6 +380,7 @@ function pintaInicio() {
   v.innerHTML =
     '<div class="peq">' + esc(fecha.charAt(0).toUpperCase() + fecha.slice(1)) + "</div>" +
     "<h1>" + esc(t("hola", { n: (datos && datos.nombre) || "Simona" })) + "</h1>" + htmlAviso() +
+    htmlResumen() +
     '<div class="tarjeta frase"><div class="peq" style="color:var(--v)">' + t("fraseDia") + "</div>" +
     (fr ? '<div class="t">' + esc(fr.t) + "</div>" + (fr.tr ? '<div class="tr">' + esc(fr.tr) + "</div>" : "") + (fr.a ? '<div class="a">— ' + esc(fr.a) + "</div>" : "") + estrellas(fr)
         : '<div class="tr">' + t("sinfrase") + "</div>") +
