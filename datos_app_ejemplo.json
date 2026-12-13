@@ -3,6 +3,7 @@
   "generado": "2026-12-04T08:40:00",
   "nombre": "Simona",
   "monedas": ["RON", "EUR"],
+  "resumen": { "mes": "2026-12", "fact": 6420, "cob": 5010, "pend": 1880, "gas": 3185, "presu": 5000, "disp": 8940, "dispEur": 410 },
   "categorias": [
     { "cat": "Comida", "subs": ["Supermercado", "Restaurante", "Panadería"] },
     { "cat": "Casa", "subs": ["Luz", "Gas", "Internet", "Limpieza"] },
