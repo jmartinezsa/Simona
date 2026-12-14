@@ -1,5 +1,5 @@
 "use strict";
-// App de Simona — versión 1.
+// App de Simona — versión 1.2.
 // Frase del día (con estrellas), agenda, pasar lista, cobros y gastos (con foto del ticket).
 // Lee datos_app.json (lo escribe el Excel) y deja cada acción como un archivo en Entrada/.
 
@@ -46,7 +46,12 @@ const T = {
     semanaAnt: "Semana anterior", semanaSig: "Semana siguiente", lei: "Lei", eur: "€",
     tGasto: "Gasto", tLista: "Lista", tCobro: "Cobro", tNota: "Frase",
     disponible: "Disponible", facturado: "Facturado {m}", gastado: "Gastado {m}",
-    cobradoPend: "Cobrado {c} ({p} %) · Pendiente {f}", delPresu: "{p} % del presupuesto ({t})", cifrasDe: "Cifras del Excel del {f}"
+    cobradoPend: "Cobrado {c} ({p} %) · Pendiente {f}", delPresu: "{p} % del presupuesto ({t})", cifrasDe: "Cifras del Excel del {f}",
+    jBoton: "Palabra del día", jTitulo: "Palabra del día", jRacha: "Racha: {n}", jIntento: "Intento {n}/6", jEnviar: "ENVIAR",
+    jCorta: "Faltan letras", jNoExiste: "Esa palabra no está en la lista", jBien: "¡Muy bien! Acertada en {n}/6", jEra: "La palabra era",
+    jSignificado: "Ver el significado", jJugadas: "jugadas", jGanadas: "acertadas", jRachaC: "racha", jMejor: "mejor racha",
+    jOtra: "Otra palabra", jHecha: "hecha ✓",
+    jAyuda: "Adivina la palabra de 5 letras en 6 intentos. Verde: la letra está en su sitio. Naranja: está, pero en otro sitio. Gris: no está."
   },
   ro: {
     inicio: "Acasă", gasto: "Cheltuială", cobros: "Încasări", agenda: "Agenda", ajustes: "Setări",
@@ -73,6 +78,11 @@ const T = {
     idioma: "Limba", monedaDef: "Moneda implicită", carpeta: "Dosarul din OneDrive",
     comprobar: "Verifică", guardarCarpeta: "Salvează dosarul", carpetaOk: "Am găsit datele din Excel ✓",
     carpetaNo: "Nu găsesc datos_app.json în acest dosar.", cuenta: "Cont", salir: "Ieși din cont",
+    jBoton: "Cuvântul zilei", jTitulo: "Cuvântul zilei", jRacha: "Serie: {n}", jIntento: "Încercarea {n}/6", jEnviar: "TRIMITE",
+    jCorta: "Lipsesc litere", jNoExiste: "Cuvântul nu e în listă", jBien: "Foarte bine! Ghicit din {n}/6", jEra: "Cuvântul era",
+    jSignificado: "Vezi definiția", jJugadas: "jucate", jGanadas: "ghicite", jRachaC: "serie", jMejor: "cea mai bună serie",
+    jOtra: "Alt cuvânt", jHecha: "gata ✓",
+    jAyuda: "Ghicește cuvântul de 5 litere din 6 încercări. Verde: litera e la locul ei. Portocaliu: există, dar în alt loc. Gri: nu există.",
     actualizar: "Actualizează acum", version: "Versiunea", instalar: "Instalează aplicația",
     entrarTit: "Bun venit", entrarTxt: "Intră cu contul tău Microsoft (același de la OneDrive). E nevoie doar prima dată.",
     entrar: "Intră cu Microsoft", reentrar: "Trebuie să intri din nou în contul Microsoft.",
@@ -388,9 +398,12 @@ function pintaInicio() {
     '<div class="tarjeta"><div class="peq">' + t("hoy") + (evs.some(esClase) ? " · " + t("tocaLista") : "") + "</div>" +
     (evs.length ? evs.map(a => lineaEvento(a, true)).join("") : '<div class="vacio">' + t("nadaHoy") + "</div>") + "</div>" +
     '<button class="principal" style="margin-top:16px" id="bApuntar">+ ' + t("apuntar") + "</button>" +
+    '<button class="j-entrada" id="bJuego"><span class="j-mini">' + (ajustes.idioma === "ro" ? "Ș" : "Ñ") + "</span>" + t("jBoton") +
+    (typeof juegoHechoHoy === "function" && juegoHechoHoy() ? ' <span class="peq">· ' + t("jHecha") + "</span>" : "") + "</button>" +
     (instalable ? '<button style="margin-top:10px;width:100%" class="bInstalar">' + t("instalar") + "</button>" : "") +
     '<div class="peq" style="text-align:center;margin-top:12px">' + esc(estado) + "</div>";
   v.querySelector("#bApuntar").onclick = () => irA("Gasto");
+  v.querySelector("#bJuego").onclick = () => irA("Juego");
   v.querySelectorAll("[data-frase]").forEach(b => b.onclick = () => puntua(b.dataset.frase, +b.dataset.n));
   activaClases(v);
 }
@@ -624,7 +637,7 @@ function pintaEntrar() {
   document.querySelectorAll("#vEntrar [data-idioma]").forEach(e => e.onclick = () => { ajustes.idioma = e.dataset.idioma; guarda("ajustes", ajustes); pinta(); });
 }
 
-const VISTAS = { Inicio: pintaInicio, Gasto: pintaGasto, Cobros: pintaCobros, Agenda: pintaAgenda, Ajustes: pintaAjustes, Lista: pintaLista };
+const VISTAS = { Inicio: pintaInicio, Gasto: pintaGasto, Cobros: pintaCobros, Agenda: pintaAgenda, Ajustes: pintaAjustes, Lista: pintaLista, Juego: () => pintaJuego() };
 function pinta() {
   document.querySelectorAll("nav [data-i]").forEach(e => e.textContent = t(e.dataset.i));
   const sinCuenta = !DEMO && listo && !cuenta;
@@ -633,6 +646,7 @@ function pinta() {
   Object.keys(VISTAS).concat("Entrar").forEach(n => document.getElementById("v" + n).classList.toggle("oculto", sinCuenta ? n !== "Entrar" : n !== vista));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === vista));
   if (sinCuenta) { pintaEntrar(); return; }
+  document.body.classList.toggle("en-juego", vista === "Juego");
   VISTAS[vista]();
   document.querySelectorAll(".bInstalar").forEach(b => b.onclick = async () => { if (!instalable) return; instalable.prompt(); await instalable.userChoice; instalable = null; pinta(); });
   const br = document.getElementById("bReentrar"); if (br) br.onclick = () => pca.acquireTokenRedirect({ scopes: SCOPES, account: cuenta });
