@@ -88,6 +88,37 @@ select{font:inherit;width:100%;padding:11px 12px;border-radius:12px;border:1px s
 .foto img{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--borde)}
 .estado.excel{color:var(--ok)}
 nav button{padding:4px 6px}
+/* Juego «Palabra del día» */
+.j-entrada{width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;color:var(--v2);background:var(--v0);border-color:#CECBF6}
+.j-mini{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;background:#3B8F3B;color:#fff;font-size:15px}
+.j-cab{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.j-cab .volver{margin:0}
+.j-tit{font-size:17px}
+.j-idi{display:flex;gap:4px}
+.j-idi .chip{padding:5px 10px;font-size:13px}
+.j-info{display:flex;justify-content:space-between;font-size:14px;color:var(--gris);margin:12px 2px 8px}
+.j-rejilla{display:grid;gap:6px;max-width:330px;margin:0 auto}
+.j-fila{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.j-casa{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;border:2px solid var(--borde);border-radius:8px;background:var(--blanco);text-transform:none}
+.j-casa.j-llena{border-color:#8a8894;animation:j-pop .1s}
+.j-casa.j-v,.j-tecla.j-v{background:#3B8F3B;border-color:#3B8F3B;color:#fff}
+.j-casa.j-n,.j-tecla.j-n{background:#E08A1E;border-color:#E08A1E;color:#fff}
+.j-casa.j-g,.j-tecla.j-g{background:#3a3a3c;border-color:#3a3a3c;color:#fff}
+.j-mueve{animation:j-mueve .35s}
+@keyframes j-pop{50%{transform:scale(1.08)}}
+@keyframes j-mueve{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.j-ayuda{text-align:center;margin:12px 8px 0;line-height:1.4}
+.j-teclado{margin-top:16px;display:flex;flex-direction:column;gap:6px}
+.j-tfila{display:flex;justify-content:center;gap:4px}
+.j-tecla{flex:1;max-width:42px;padding:14px 0;border-radius:6px;border:none;background:#E3E1EA;font-weight:600;font-size:15px}
+.j-tecla.j-ancha{max-width:68px;flex:1.6;font-size:12px}
+.j-fin{text-align:center}
+.j-res{font-size:16px}
+.j-sol{font-size:30px;font-weight:800;letter-spacing:4px;color:var(--v2);margin:4px 0}
+.j-dic{color:var(--v);font-size:14px}
+.j-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:14px;font-size:12px;color:var(--gris)}
+.en-juego .toast{bottom:auto;top:110px}
+.j-stats b{display:block;font-size:20px;color:var(--txt)}
 
 </style>
 </head>
@@ -99,6 +130,7 @@ nav button{padding:4px 6px}
   <section id="vLista" class="oculto"></section>
   <section id="vAgenda" class="oculto"></section>
   <section id="vAjustes" class="oculto"></section>
+  <section id="vJuego" class="oculto"></section>
   <section id="vEntrar" class="oculto"></section>
 </main>
 <nav id="nav">
@@ -111,5 +143,6 @@ nav button{padding:4px 6px}
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script src="juego.js"></script>
 </body>
 </html>
