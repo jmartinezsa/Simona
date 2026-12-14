@@ -46,7 +46,8 @@ const T = {
     semanaAnt: "Semana anterior", semanaSig: "Semana siguiente", lei: "Lei", eur: "€",
     tGasto: "Gasto", tLista: "Lista", tCobro: "Cobro", tNota: "Frase",
     disponible: "Disponible", facturado: "Facturado {m}", gastado: "Gastado {m}",
-    cobradoPend: "Cobrado {c} ({p} %) · Pendiente {f}", delPresu: "{p} % del presupuesto ({t})", cifrasDe: "Cifras del Excel del {f}"
+    cobradoPend: "Cobrado {c} ({p} %) · Pendiente {f}", delPresu: "{p} % del presupuesto ({t})", cifrasDe: "Cifras del Excel del {f}",
+    datosViejos: "Los datos del Excel son del {f} (hace {d} días). Abre el Excel en el ordenador para ponerlos al día."
   },
   ro: {
     inicio: "Acasă", gasto: "Cheltuială", cobros: "Încasări", agenda: "Agenda", ajustes: "Setări",
@@ -82,7 +83,8 @@ const T = {
     semanaAnt: "Săptămâna trecută", semanaSig: "Săptămâna următoare", lei: "Lei", eur: "€",
     tGasto: "Cheltuială", tLista: "Prezență", tCobro: "Încasare", tNota: "Frază",
     disponible: "Disponibil", facturado: "Facturat {m}", gastado: "Cheltuit {m}",
-    cobradoPend: "Încasat {c} ({p} %) · De încasat {f}", delPresu: "{p} % din buget ({t})", cifrasDe: "Cifre din Excel de la {f}"
+    cobradoPend: "Încasat {c} ({p} %) · De încasat {f}", delPresu: "{p} % din buget ({t})", cifrasDe: "Cifre din Excel de la {f}",
+    datosViejos: "Datele din Excel sunt din {f} (acum {d} zile). Deschide Excelul pe calculator ca să le actualizezi."
   }
 };
 
@@ -297,8 +299,17 @@ function activaClases(raiz) {
   });
 }
 
+// 2.6: aviso naranja si los datos del Excel tienen más de 2 días
+function htmlDatosViejos() {
+  if (DEMO || !datos || !datos.generado) return "";
+  const g = new Date(datos.generado);
+  if (isNaN(g)) return "";
+  const d = Math.round((deIso(hoyIso()) - deIso(datos.generado.slice(0, 10))) / 86400000);   // días de calendario
+  if (d <= 2) return "";
+  return '<div class="aviso viejo">' + esc(t("datosViejos", { f: g.toLocaleDateString(loc(), { day: "numeric", month: "short" }), d: d })) + "</div>";
+}
 function htmlAviso() {
-  let s = "";
+  let s = htmlDatosViejos();
   if (DEMO) s += '<div class="aviso">' + t("demo") + "</div>";
   if (aviso === "reentrar") s += '<div class="aviso">' + t("reentrar") + ' <button id="bReentrar" style="margin-top:8px;width:100%">' + t("entrar") + "</button></div>";
   else if (aviso) s += '<div class="aviso">' + t(aviso) + "</div>";
