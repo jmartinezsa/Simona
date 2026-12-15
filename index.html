@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#534AB7">
+<meta name="theme-color" content="#534AB7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B1A22" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <title>Simona</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--az:#185FA5;--v:#534AB7;--v2:#3C3489;--v0:#EEEDFE;--c:#D85A30;--c0:#FAECE7;--c2:#712B13;--fondo:#F7F6FB;--blanco:#fff;--txt:#1f1f1f;--gris:#6b6a66;--borde:#e3e1ea;--ok:#3B6D11;--mal:#A32D2D}
+:root{--az:#185FA5;--az2:#0C447C;--az0:#E6F1FB;--v:#534AB7;--v2:#3C3489;--v0:#EEEDFE;--c:#D85A30;--c0:#FAECE7;--c2:#712B13;--fondo:#F7F6FB;--blanco:#fff;--txt:#1f1f1f;--gris:#6b6a66;--borde:#e3e1ea;--ok:#3B6D11;--mal:#A32D2D}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--fondo);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;-webkit-tap-highlight-color:transparent}
 main{max-width:520px;margin:0 auto;padding:16px 16px 96px}
@@ -120,6 +122,75 @@ nav button{padding:4px 6px}
 .en-juego .toast{bottom:auto;top:110px}
 .j-stats b{display:block;font-size:20px;color:var(--txt)}
 
+/* ===== 1.3 ===== */
+/* Colores por sección, como en el Excel: Agenda violeta, Clases azul, Gastos coral */
+body{--sec:var(--v);--sec2:var(--v2);--sec0:var(--v0)}
+body[data-sec="clases"]{--sec:var(--az);--sec2:var(--az2);--sec0:var(--az0)}
+body[data-sec="gastos"]{--sec:var(--c);--sec2:var(--c2);--sec0:var(--c0)}
+h2{color:var(--sec2)}
+.principal{background:var(--sec);border-color:var(--sec)}
+.principal:active{background:var(--sec2)}
+input:focus,select:focus{outline:2px solid var(--sec)}
+.volver{color:var(--sec)}
+nav{border-top:3px solid var(--sec)}
+nav button.on{color:var(--sec)}
+nav button[data-v="Inicio"].on,nav button[data-v="Agenda"].on,nav button[data-v="Ajustes"].on{color:var(--v)}
+nav button[data-v="Cobros"].on{color:var(--az)}
+nav button[data-v="Gasto"].on{color:var(--c)}
+.chip.mon.on{background:var(--sec0);border-color:var(--sec);color:var(--sec2)}
+/* Aviso de datos viejos */
+.aviso.viejo{background:#FDE3C4;border:2px solid #EF9F27;color:#5A3104;font-weight:600}
+/* Cobros: lo de hace más de un mes en naranja */
+.vieja{color:#B85A00;font-weight:600}
+.debe-viejo{border-left:5px solid #EF9F27}
+.leyenda-vieja{margin-top:8px}
+/* Clase suelta */
+.b-suelta{width:100%;margin-top:10px;color:var(--az);border:1px dashed var(--az);background:transparent;font-weight:600}
+/* ✓ grande al guardar */
+#ok{position:fixed;left:50%;top:40%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:var(--ok);color:#fff;font-size:72px;line-height:120px;text-align:center;opacity:0;transform:scale(.4);pointer-events:none;z-index:50;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+#ok.ver{animation:ok-sale 1.1s ease-out}
+@keyframes ok-sale{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.08)}35%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:scale(1)}}
+/* Tarta de cumpleaños (1 de junio) */
+.cumple{text-align:center;background:linear-gradient(#FFF6FB,#FDE8F1);border-color:#F4C0D1}
+.cumple-tit{font-size:21px;font-weight:700;color:#993556}
+.cumple-txt{font-size:14px;color:#72243E;margin-top:8px}
+.cumple-txt.fin{font-size:16px;font-weight:600}
+.tarta{position:relative;width:220px;margin:14px auto 0}
+.velas{display:flex;justify-content:center;gap:14px;height:70px;align-items:flex-end}
+.vela{position:relative;width:12px;height:44px;padding:0;border:none;border-radius:3px;background:repeating-linear-gradient(45deg,#fff 0 6px,#ED93B1 6px 12px);cursor:pointer;overflow:visible}
+.llama{position:absolute;left:50%;bottom:44px;width:14px;height:22px;margin-left:-7px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 50% 70%,#fff6b0 0 25%,#FAC775 45%,#EF9F27 70%,rgba(239,159,39,0) 72%);animation:llama .5s ease-in-out infinite alternate;transform-origin:50% 100%}
+@keyframes llama{from{transform:scale(1,1) rotate(-3deg)}to{transform:scale(.9,1.12) rotate(3deg)}}
+.humo{position:absolute;left:50%;bottom:44px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#b4b2a9;opacity:0}
+.vela.off .llama{display:none}
+.vela.off .humo{animation:humo 1.4s ease-out}
+@keyframes humo{0%{opacity:.7;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-34px) scale(3)}}
+.piso{margin:0 auto;border-radius:10px 10px 4px 4px}
+.piso.p1{width:150px;height:40px;background:#F4C0D1;box-shadow:inset 0 8px 0 #fff}
+.piso.p2{width:200px;height:50px;background:#D4537E;box-shadow:inset 0 8px 0 #FBEAF0}
+.plato{width:220px;height:10px;margin:0 auto;border-radius:6px;background:#d3d1c7}
+.b-soplar{margin-top:10px;background:#D4537E;border-color:#D4537E;color:#fff;font-weight:600}
+.escucha{animation:llama .6s infinite alternate}
+/* Modo oscuro automático (si el teléfono lo tiene puesto) */
+@media (prefers-color-scheme: dark){
+  :root{--fondo:#16151B;--blanco:#22212A;--txt:#ECEBF2;--gris:#A3A1AD;--borde:#3A3845;--ok:#7CC24A;--mal:#F08A8A;
+    --v:#9D96F0;--v2:#CECBF6;--v0:#2B2852;--az:#6AAEEB;--az2:#B5D4F4;--az0:#16314C;--c:#EE8A63;--c2:#F5C4B3;--c0:#4A2418}
+  .principal{color:#16151B}
+  .resumen .disp{color:var(--ok)}
+  .resumen .disp.neg{color:var(--mal)}
+  .aviso{background:#4A3410;color:#FAD9A0}
+  .aviso.viejo{background:#5A3104;color:#FDE3C4}
+  .estado.pend{color:#FAC775}
+  .vieja{color:#FFB257}
+  .importe{color:#FAC775}
+  .toast{background:#ECEBF2;color:#16151B}
+  .j-tecla{background:#3A3845;color:var(--txt)}
+  .j-casa.j-llena{border-color:#8a8894}
+  .cumple{background:linear-gradient(#3A1A28,#2A1520);border-color:#72243E}
+  .cumple-tit{color:#F4C0D1}
+  .cumple-txt{color:#ED93B1}
+  .plato{background:#5F5E5A}
+  #ok{color:#16151B}
+}
 </style>
 </head>
 <body>
@@ -141,6 +212,7 @@ nav button{padding:4px 6px}
   <button data-v="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i="ajustes"></span></button>
 </nav>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="ok" aria-hidden="true">✓</div>
 <script src="config.js"></script>
 <script src="app.js"></script>
 <script src="juego.js"></script>
