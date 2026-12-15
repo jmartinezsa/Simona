@@ -1,6 +1,7 @@
 "use strict";
-// App de Simona — versión 1.3.
-// Frase del día (con estrellas), agenda, pasar lista, cobros y gastos (con foto del ticket).
+// App de Simona — versión 2.6 (pareja al Excel 2.6).
+// Frase del día (con estrellas), agenda (con «Hoy», «Próximos días», filtros y «+ Apuntar»), pasar lista, cobros,
+// gastos (con foto del ticket) y Deporte (deporte.js).
 // Lee datos_app.json (lo escribe el Excel) y deja cada acción como un archivo en Entrada/.
 
 const CFG = window.APP_CONFIG || {};
@@ -56,7 +57,17 @@ const T = {
     masDeUnMes: "En naranja, las clases de hace más de un mes.", claseSuelta: "Clase suelta", fechaClase: "Día de la clase",
     sueltaAyuda: "Para una clase que no está en la agenda. Añade el alumno y marca C o A.", errFechaFutura: "La clase no puede ser de un día futuro.",
     cumpleTit: "¡Feliz cumpleaños, {n}!", cumpleTxt: "Toca las velas para apagarlas, o sopla.", soplar: "Soplar 🎤",
-    cumpleFin: "¡Que se cumplan todos tus deseos! 🎉", sinMicro: "Sin micrófono: toca las velas."
+    cumpleFin: "¡Que se cumplan todos tus deseos! 🎉", sinMicro: "Sin micrófono: toca las velas.",
+    proximos: "Próximos días", verTodo: "Todo", verClases: "Clases", verMio: "Lo mío", apuntarAg: "Apuntar",
+    apTit: "Apuntar", apQue: "¿Qué?", apQuePh: "Por ejemplo: Cena con Ioana", apTipo: "Tipo (opcional)", apCuando: "¿Cuándo?",
+    apManana: "Mañana", apOtroDia: "Otro día", apVarios: "Varios días", apHasta: "Hasta", apHora: "¿A qué hora?", apTodoDia: "Todo el día",
+    apAUnaHora: "A una hora", apDura: "Dura", apRepetir: "Repetir", apNo: "No", apSemana: "Cada semana", apLV: "De lunes a viernes",
+    apMes: "Cada mes", apAnio: "Cada año", apAvisar: "Avisarme (en el Excel)", apMismoDia: "El mismo día", apDiaAntes: "El día antes",
+    apSemanaAntes: "Una semana antes", apImportante: "★ Importante", apErrQue: "Escribe qué es", apErrHasta: "El último día tiene que ser después del primero",
+    apErrHora: "Elige la hora", apGuardado: "Apuntado. Llega al Excel al abrirlo.", apUltimos: "Últimos apuntes", porRecoger: "por recoger",
+    tApunte: "Apunte", diasN: "{n} días",
+    tipos: { "Casa y familia": "Casa y familia", "Médico y citas": "Médico y citas", "Viajes": "Viajes", "Ocio y amigos": "Ocio y amigos",
+      "Recados y papeles": "Recados y papeles", "Compromisos": "Compromisos" }
   },
   ro: {
     inicio: "Acasă", gasto: "Cheltuială", cobros: "Încasări", agenda: "Agenda", ajustes: "Setări",
@@ -102,7 +113,17 @@ const T = {
     masDeUnMes: "Cu portocaliu, orele de acum mai mult de o lună.", claseSuelta: "Oră în plus", fechaClase: "Ziua orei",
     sueltaAyuda: "Pentru o oră care nu e în agendă. Adaugă elevul și marchează C sau A.", errFechaFutura: "Ora nu poate fi într-o zi viitoare.",
     cumpleTit: "La mulți ani, {n}!", cumpleTxt: "Atinge lumânările ca să le stingi, sau suflă.", soplar: "Suflă 🎤",
-    cumpleFin: "Să ți se împlinească toate dorințele! 🎉", sinMicro: "Fără microfon: atinge lumânările."
+    cumpleFin: "Să ți se împlinească toate dorințele! 🎉", sinMicro: "Fără microfon: atinge lumânările.",
+    proximos: "Zilele următoare", verTodo: "Tot", verClases: "Ore", verMio: "Ale mele", apuntarAg: "Notează",
+    apTit: "Notează", apQue: "Ce?", apQuePh: "De exemplu: Cină cu Ioana", apTipo: "Tip (opțional)", apCuando: "Când?",
+    apManana: "Mâine", apOtroDia: "Altă zi", apVarios: "Mai multe zile", apHasta: "Până la", apHora: "La ce oră?", apTodoDia: "Toată ziua",
+    apAUnaHora: "La o oră", apDura: "Durează", apRepetir: "Repetă", apNo: "Nu", apSemana: "În fiecare săptămână", apLV: "De luni până vineri",
+    apMes: "În fiecare lună", apAnio: "În fiecare an", apAvisar: "Amintește-mi (în Excel)", apMismoDia: "În aceeași zi", apDiaAntes: "Cu o zi înainte",
+    apSemanaAntes: "Cu o săptămână înainte", apImportante: "★ Important", apErrQue: "Scrie ce este", apErrHasta: "Ultima zi trebuie să fie după prima",
+    apErrHora: "Alege ora", apGuardado: "Notat. Ajunge în Excel când îl deschizi.", apUltimos: "Ultimele notițe", porRecoger: "de preluat",
+    tApunte: "Notiță", diasN: "{n} zile",
+    tipos: { "Casa y familia": "Casă și familie", "Médico y citas": "Medic și programări", "Viajes": "Călătorii", "Ocio y amigos": "Timp liber și prieteni",
+      "Recados y papeles": "Cumpărături și acte", "Compromisos": "Angajamente" }
   }
 };
 
@@ -118,6 +139,9 @@ let cola = lee("cola", []);               // acciones: {id, tipo, archivo, texto
 let marcas = lee("marcas", {});           // {idClase: {acc, l: {idAlumno: código}}}
 let cobrados = lee("cobrados", {});       // {"idAlumno|fecha": acc}
 let notas = lee("notas", {});             // {idFrase: {n, acc}}
+// 2.6: apuntes de la agenda y entrenos hechos en el teléfono que el Excel aún no ha recogido (clave = id de la acción)
+let apuntesTel = lee("apuntes", {});      // {acc: {f0, f1, h, d, que, tipo, rep, imp}}
+let entrenosTel = lee("entrenos", {});    // {acc: {f, ini, fin, min, act}}
 let vista = "Inicio", semana = 0, aviso = "", sincronizando = false, ultimoIntento = 0;
 let pca = null, cuenta = null, instalable = null, listo = DEMO;
 let volverDe = "Inicio";
@@ -153,7 +177,7 @@ function ahoraTexto(d) { const s = sello(d); return iso(d) + "T" + s.slice(9, 11
 function limpio(s) { return String(s == null ? "" : s).replace(/[\r\n=;]/g, " ").trim(); }
 
 // ---------- Acciones (lo que se manda al Excel) ----------
-// Cada acción es un archivo de texto «clave=valor» en Entrada/. Prefijos: gasto_, asist_, cobro_, nota_.
+// Cada acción es un archivo de texto «clave=valor» en Entrada/. Prefijos: gasto_, asist_, cobro_, nota_, entreno_, apunte_ (2.6).
 function creaAccion(tipo, lineas, resumen, extra) {
   const ahora = new Date(), id = nuevoId();
   const a = Object.assign({
@@ -233,6 +257,7 @@ async function datosEjemplo() {
   const mueve = f => iso(sumaDias(deIso(f), delta));
   j.agenda.forEach(a => { a.f = mueve(a.f); if (a.id) a.id = a.f + a.id.slice(10); });
   j.pendientes.forEach(p => { p.f = mueve(p.f); });
+  if (j.deporte && j.deporte.entrenos) j.deporte.entrenos.forEach(e => { e.f = mueve(e.f); });
   const dHoy = Math.round((deIso(hoyIso()) - base) / 86400000);
   j.frases.forEach(f => { f.f = iso(sumaDias(deIso(f.f), dHoy)); });
   j.generado = hoyIso() + "T08:40:00";
@@ -248,6 +273,9 @@ function limpiaRecogidos() {
   for (const k in marcas) if (hechos.has(marcas[k].acc)) delete marcas[k];
   for (const k in cobrados) if (hechos.has(cobrados[k])) delete cobrados[k];
   for (const k in notas) if (hechos.has(notas[k].acc)) delete notas[k];
+  for (const k in apuntesTel) if (hechos.has(k)) delete apuntesTel[k];
+  for (const k in entrenosTel) if (hechos.has(k)) delete entrenosTel[k];
+  guarda("apuntes", apuntesTel); guarda("entrenos", entrenosTel);
   cola.forEach(a => { if (a.estado === "env" && hechos.has(a.id)) a.estado = "excel"; });
   guarda("marcas", marcas); guarda("cobrados", cobrados); guarda("notas", notas); guarda("cola", cola);
 }
@@ -280,7 +308,41 @@ async function sincroniza(forzar) {
 }
 
 // ---------- Ayudas de datos ----------
-function eventosDe(f) { return ((datos && datos.agenda) || []).filter(a => a.f === f).sort((a, b) => (a.h || "").localeCompare(b.h || "")); }
+function eventosDe(f) { return ((datos && datos.agenda) || []).filter(a => a.f === f).concat(apuntesLocalesDe(f)).sort((a, b) => (a.h || "").localeCompare(b.h || "")); }
+
+// ----- 2.6: apuntes de la agenda (tipos, colores y dibujos como en el Excel, modApuntar) -----
+const TIPOS_AP = { "Casa y familia": ["🏠", "#D4537E"], "Médico y citas": ["🏥", "#E24B4A"], "Viajes": ["✈", "#0F6E62"],
+  "Ocio y amigos": ["🎉", "#EF9F27"], "Recados y papeles": ["📌", "#5F5E5A"], "Compromisos": ["📅", "#534AB7"] };
+const COLOR_PERSONAL = "#7F77DD";
+function mezcla(hex, k, conBlanco) {   // aclarar (hacia blanco) u oscurecer, como Aclarar/Oscurecer del Excel
+  const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(x => Math.round(conBlanco ? x + (255 - x) * k : x * (1 - k)));
+  return "#" + c.map(x => x.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+function apuntaEnDia(p, f) {
+  if (f < p.f0) return false;
+  const d0 = deIso(p.f0), d = deIso(f), dif = Math.round((d - d0) / 86400000);
+  switch (p.rep) {
+    case "S1": return dif % 7 === 0;
+    case "LV": return d.getDay() >= 1 && d.getDay() <= 5;
+    case "MD": return d.getDate() === d0.getDate();
+    case "AN": return d.getDate() === d0.getDate() && d.getMonth() === d0.getMonth();
+    default: return f <= (p.f1 || p.f0);
+  }
+}
+function apuntesLocalesDe(f) {
+  const r = [];
+  for (const acc in apuntesTel) {
+    const p = apuntesTel[acc];
+    if (!apuntaEnDia(p, f)) continue;
+    const tp = TIPOS_AP[p.tipo] || ["", COLOR_PERSONAL];
+    const varios = p.f1 && p.f1 > p.f0 && !p.rep ? " (" + fechaCorta(p.f0) + " - " + fechaCorta(p.f1) + ")" : "";
+    r.push({ f: f, h: p.h || "", d: p.d || 0, t: (tp[0] ? tp[0] + " " : "") + (p.imp ? "★ " : "") + p.que + varios, n: "", k: p.h ? "PERSONAL" : "DIA",
+      bg: mezcla(tp[1], 0.75, true), fg: mezcla(tp[1], 0.45, false), x: "", tel: true });
+  }
+  return r;
+}
+function esMio(a) { return a.k === "PERSONAL" || a.k === "DIA"; }
+function pasaFiltro(a) { const v = ajustes.agVer || "todo"; return v === "todo" || a.k === "FESTIVO" || (v === "clases" ? !esMio(a) : esMio(a)); }
 function esClase(a) { return a.id && (a.k === "GRUPO" || a.k === "ALUMNO") && a.x !== "cancelada"; }
 function listaDe(a) { return (marcas[a.id] && marcas[a.id].l) || a.lista || {}; }
 function precioClase(idAl, cod) { const al = alumno(idAl); return al && al.p ? al.p * (cod === "A2" ? 2 : 1) : 0; }
@@ -316,10 +378,12 @@ function lineaEvento(a, tocable) {
   const extra = a.x === "cancelada" ? " · " + t("cancelada") : (a.n ? " · " + esc(a.n) : "");
   const h = a.k === "FESTIVO" ? "" : esc(a.h || "");
   const hecha = esClase(a) && Object.keys(listaDe(a)).length ? '<span class="ok">' + t("listaPasada") + "</span>" : "";
-  return "<div class=\"ev" + (a.x === "cancelada" ? " cancelada" : "") + (tocable && esClase(a) ? " toca" : "") + "\"" +
-    (tocable && esClase(a) ? ' data-clase="' + esc(a.id) + '"' : "") +
-    ' style="background:' + esc(a.bg || "#F1EFE8") + ";color:" + esc(a.fg || "#444441") + '">' +
-    '<span class="h">' + h + "</span><span style=\"flex:1\">" + esc(a.t) + marcasTxt + extra + "</span>" + hecha + "</div>";
+  // 2.6: lo personal, en blanco con la raya del color de su tipo (como en el Excel); las clases, rellenas como siempre
+  const estilo = esMio(a) ? "border-left:4px solid " + esc(a.fg || COLOR_PERSONAL) : "background:" + esc(a.bg || "#F1EFE8") + ";color:" + esc(a.fg || "#444441");
+  return "<div class=\"ev" + (esMio(a) ? " mio" : "") + (a.x === "cancelada" ? " cancelada" : "") + (tocable && esClase(a) ? " toca" : "") + "\"" +
+    (tocable && esClase(a) ? ' data-clase="' + esc(a.id) + '"' : "") + ' style="' + estilo + '">' +
+    (a.k === "DIA" ? "" : '<span class="h">' + h + "</span>") + "<span style=\"flex:1\">" + esc(a.t) + marcasTxt + extra + "</span>" + hecha +
+    (a.tel ? '<span class="ok" title="' + esc(t("porRecoger")) + '">⏳</span>' : "") + "</div>";
 }
 function activaClases(raiz) {
   raiz.querySelectorAll("[data-clase]").forEach(e => e.onclick = () => {
@@ -429,17 +493,37 @@ function pintaInicio() {
     (frAyer ? '<div class="ayer"><span class="peq" style="color:var(--v)">' + t("ayer") + ": «" + esc(frAyer.t.length > 40 ? frAyer.t.slice(0, 40) + "…" : frAyer.t) + "»</span>" + estrellas(frAyer) + "</div>" : "") + "</div>" +
     '<div class="tarjeta"><div class="peq">' + t("hoy") + (evs.some(esClase) ? " · " + t("tocaLista") : "") + "</div>" +
     (evs.length ? evs.map(a => lineaEvento(a, true)).join("") : '<div class="vacio">' + t("nadaHoy") + "</div>") + botonSuelta() + "</div>" +
+    htmlProximos() +
     '<button class="principal" style="margin-top:16px" id="bApuntar">+ ' + t("apuntar") + "</button>" +
     '<button class="j-entrada" id="bJuego"><span class="j-mini">' + (ajustes.idioma === "ro" ? "Ș" : "Ñ") + "</span>" + t("jBoton") +
     (typeof juegoHechoHoy === "function" && juegoHechoHoy() ? ' <span class="peq">· ' + t("jHecha") + "</span>" : "") + "</button>" +
     (instalable ? '<button style="margin-top:10px;width:100%" class="bInstalar">' + t("instalar") + "</button>" : "") +
-    '<div class="peq" style="text-align:center;margin-top:12px">' + esc(estado) + "</div>";
+    '<div class="peq" style="text-align:center;margin-top:12px">' + esc(estado) + "</div>" + botonFab();
   v.querySelector("#bApuntar").onclick = () => irA("Gasto");
+  activaFab(v);
   v.querySelector("#bJuego").onclick = () => irA("Juego");
   v.querySelectorAll("[data-frase]").forEach(b => b.onclick = () => puntua(b.dataset.frase, +b.dataset.n));
   activaClases(v); activaSuelta(v);
   if (esCumple()) pintaCumple(v);
 }
+
+// 2.6: «Próximos días» en Inicio: lo de todo el día y lo personal de la próxima semana (sin clases).
+// Un viaje de varios días sale una sola vez (el Excel ya pone las fechas en el texto).
+function htmlProximos() {
+  const vistos = new Set(); let s = "";
+  for (let i = 1; i <= 7; i++) {
+    const d = sumaDias(new Date(), i), f = iso(d);
+    eventosDe(f).filter(a => esMio(a) || a.k === "FESTIVO" || (a.imp && a.x !== "cancelada")).forEach(a => {
+      const k = a.k === "DIA" ? "DIA|" + a.t : f + "|" + a.h + "|" + a.t;
+      if (vistos.has(k)) return; vistos.add(k);
+      const dia = d.toLocaleDateString(loc(), { weekday: "short", day: "numeric" }).replace(".", "");
+      s += '<div class="prox"><span class="pd">' + esc(dia) + "</span>" + lineaEvento(a, false) + "</div>";
+    });
+  }
+  return s ? '<div class="tarjeta"><div class="peq">' + t("proximos") + "</div>" + s + "</div>" : "";
+}
+function botonFab() { return '<button class="fab" data-fab="1">+ ' + t("apuntarAg") + "</button>"; }
+function activaFab(raiz) { raiz.querySelectorAll("[data-fab]").forEach(b => b.onclick = () => abreApuntar()); }
 
 // ----- Cumpleaños de Simona (1 de junio) -----
 function esCumple() { const d = new Date(); return (d.getMonth() === 5 && d.getDate() === 1) || /[?&]cumple\b/.test(location.search); }
@@ -595,7 +679,7 @@ function pintaGasto() {
     '<div class="error" id="eForm">' + esc(form.error) + "</div>" +
     '<button class="principal" id="bGuardar">' + t("guardar") + "</button>";
   const ult = cola.slice(-15).reverse();
-  const tipoTxt = { gasto: t("tGasto"), asist: t("tLista"), cobro: t("tCobro"), nota: t("tNota") };
+  const tipoTxt = { gasto: t("tGasto"), asist: t("tLista"), cobro: t("tCobro"), nota: t("tNota"), entreno: t("tEntreno"), apunte: t("tApunte") };
   if (ult.length) h += '<div class="tarjeta"><div class="peq">' + t("ultimos") + '</div><div class="lista">' +
     ult.map(a => '<div><span><span class="peq">' + esc(tipoTxt[a.tipo] || a.tipo) + "</span><br>" + esc(a.resumen || "") + (a.foto ? " 📷" : "") + "</span>" +
       '<span class="estado ' + a.estado + '">' + (a.estado === "pend" ? "⏳ " + t("pend") + '<br><a href="#" data-quitar="' + a.id + '">' + t("quitar") + "</a>"
@@ -624,7 +708,8 @@ function deshaz(a) {
   for (const k in marcas) if (marcas[k].acc === a.id) delete marcas[k];
   for (const k in cobrados) if (cobrados[k] === a.id) delete cobrados[k];
   for (const k in notas) if (notas[k].acc === a.id) delete notas[k];
-  guarda("marcas", marcas); guarda("cobrados", cobrados); guarda("notas", notas);
+  delete apuntesTel[a.id]; delete entrenosTel[a.id];
+  guarda("marcas", marcas); guarda("cobrados", cobrados); guarda("notas", notas); guarda("apuntes", apuntesTel); guarda("entrenos", entrenosTel);
 }
 
 function guardaGasto(haySubs) {
@@ -647,9 +732,12 @@ function pintaAgenda() {
   const lun = sumaDias(lunes(new Date()), semana * 7), dom = sumaDias(lun, 6);
   const f1 = lun.toLocaleDateString(loc(), { day: "numeric", month: "short" }), f2 = dom.toLocaleDateString(loc(), { day: "numeric", month: "short" });
   let h = '<div class="cab"><div class="flechas"><button id="bAnt" aria-label="' + t("semanaAnt") + '">‹</button></div><h2 style="margin:0">' + esc(f1 + " – " + f2) +
-    '</h2><div class="flechas"><button id="bSig" aria-label="' + t("semanaSig") + '">›</button></div></div>' + htmlAviso() + botonSuelta();
+    '</h2><div class="flechas"><button id="bSig" aria-label="' + t("semanaSig") + '">›</button></div></div>' + htmlAviso() +
+    '<div class="seg ver" style="margin-top:10px">' + [["todo", "verTodo"], ["clases", "verClases"], ["mio", "verMio"]].map(x =>
+      '<span class="chip mon' + ((ajustes.agVer || "todo") === x[0] ? " on" : "") + '" data-ver="' + x[0] + '">' + t(x[1]) + "</span>").join("") + "</div>" +
+    ((ajustes.agVer || "todo") !== "mio" ? botonSuelta() : "");
   for (let i = 0; i < 7; i++) {
-    const d = sumaDias(lun, i), f = iso(d), evs = eventosDe(f), esHoy = f === hoyIso();
+    const d = sumaDias(lun, i), f = iso(d), evs = eventosDe(f).filter(pasaFiltro), esHoy = f === hoyIso();
     const nom = d.toLocaleDateString(loc(), { weekday: "long", day: "numeric" });
     h += '<div class="dia' + (esHoy ? " hoy" : "") + '">' + esc(nom.charAt(0).toUpperCase() + nom.slice(1)) + (esHoy ? " · " + t("hoy").toLowerCase() : "") + "</div>" +
       (evs.length ? evs.map(a => lineaEvento(a, f <= hoyIso())).join("") : '<div class="vacio">' + t("nada") + "</div>");
@@ -658,10 +746,88 @@ function pintaAgenda() {
   if (g && !isNaN(g)) {
     h += '<div class="peq" style="text-align:center;margin-top:16px">' + esc(t("actualizada", { f: g.toLocaleDateString(loc(), { day: "numeric", month: "short" }) + " " + hora(g) })) + "</div>";
   }
+  h += botonFab();
   const v = document.getElementById("vAgenda"); v.innerHTML = h;
+  activaFab(v);
+  v.querySelectorAll("[data-ver]").forEach(e => e.onclick = () => { ajustes.agVer = e.dataset.ver; guarda("ajustes", ajustes); pintaAgenda(); });
   v.querySelector("#bAnt").onclick = () => { semana--; pintaAgenda(); };
   v.querySelector("#bSig").onclick = () => { semana++; pintaAgenda(); };
   activaClases(v); activaSuelta(v);
+}
+
+// ----- 2.6: «+ Apuntar» desde el móvil (llega al Excel como «apunte_….txt», modApuntar.AplicarApunteApp) -----
+let apForm = null;
+function abreApuntar() {
+  apForm = { que: "", tipo: "", desde: hoyIso(), hasta: "", varios: false, otro: false, todo: true, hora: "", dur: "60", rep: "", aviso: "", imp: false, nota: "", error: "" };
+  volverDe = vista === "Apuntar" ? volverDe : vista;
+  vista = "Apuntar"; pinta(); window.scrollTo(0, 0);
+}
+function pintaApuntar() {
+  const F = apForm, v = document.getElementById("vApuntar"), nombres = (T[ajustes.idioma] || T.es).tipos || T.es.tipos;
+  const chip = (attr, val, txt, on) => '<span class="chip mon' + (on ? " on" : "") + '" ' + attr + '="' + esc(val) + '">' + txt + "</span>";
+  const manana = iso(sumaDias(new Date(), 1));
+  const otro = F.otro || (F.desde !== hoyIso() && F.desde !== manana);
+  const DUR = [["30", "30 min"], ["60", "1 h"], ["90", "1 h 30"], ["120", "2 h"], ["180", "3 h"], ["240", "4 h"]];
+  let h = '<button class="volver" id="bVolverAp">‹ ' + t("volver") + "</button><h2>" + t("apTit") + "</h2>" +
+    '<label for="aQue">' + t("apQue") + '</label><input id="aQue" maxlength="60" placeholder="' + esc(t("apQuePh")) + '" value="' + esc(F.que) + '">' +
+    "<label>" + t("apTipo") + '</label><div class="chips">' +
+    Object.keys(TIPOS_AP).map(k => chip("data-tipo", k, TIPOS_AP[k][0] + " " + esc(nombres[k] || k), F.tipo === k)).join("") + "</div>" +
+    "<label>" + t("apCuando") + '</label><div class="chips">' + chip("data-dia", "hoy", t("hoy"), !otro && F.desde === hoyIso()) +
+    chip("data-dia", "manana", t("apManana"), !otro && F.desde === manana) + chip("data-dia", "otro", t("apOtroDia"), otro) +
+    chip("data-varios", "1", t("apVarios"), F.varios) + "</div>";
+  if (otro || F.varios) h += '<div class="fila">' + '<div><label for="aDesde">' + t("fecha") + '</label><input id="aDesde" type="date" value="' + esc(F.desde) + '"></div>' +
+    (F.varios ? '<div><label for="aHasta">' + t("apHasta") + '</label><input id="aHasta" type="date" min="' + esc(F.desde) + '" value="' + esc(F.hasta) + '"></div>' : "") + "</div>";
+  h += "<label>" + t("apHora") + '</label><div class="seg">' + chip("data-todo", "1", t("apTodoDia"), F.todo) + chip("data-todo", "0", t("apAUnaHora"), !F.todo) + "</div>";
+  if (!F.todo) h += '<div class="fila"><div><label for="aHora">' + t("apHora").replace(/[¿?]/g, "") + '</label><input id="aHora" type="time" value="' + esc(F.hora) + '"></div>' +
+    '<div><label for="aDur">' + t("apDura") + '</label><select id="aDur">' + DUR.map(d => '<option value="' + d[0] + '"' + (F.dur === d[0] ? " selected" : "") + ">" + d[1] + "</option>").join("") + "</select></div></div>";
+  h += "<label>" + t("apRepetir") + '</label><div class="chips">' +
+    [["", "apNo"], ["S1", "apSemana"], ["LV", "apLV"], ["MD", "apMes"], ["AN", "apAnio"]].map(x => chip("data-rep", x[0], t(x[1]), F.rep === x[0])).join("") + "</div>" +
+    "<label>" + t("apAvisar") + '</label><div class="chips">' +
+    [["", "apNo"], ["DIA", "apMismoDia"], ["ANTES", "apDiaAntes"], ["SEMANA", "apSemanaAntes"]].map(x => chip("data-aviso", x[0], t(x[1]), F.aviso === x[0])).join("") +
+    chip("data-imp", "1", t("apImportante"), F.imp) + "</div>" +
+    '<label for="aNota">' + t("nota") + '</label><input id="aNota" maxlength="80" value="' + esc(F.nota) + '">' +
+    '<div class="error" id="eAp">' + esc(F.error) + '</div><button class="principal" id="bGuardaAp">' + t("guardar") + "</button>";
+  const ult = cola.filter(a => a.tipo === "apunte").slice(-6).reverse();
+  if (ult.length) h += '<div class="tarjeta"><div class="peq">' + t("apUltimos") + '</div><div class="lista">' + ult.map(a => "<div><span>" + esc(a.resumen || "") + "</span>" +
+    '<span class="estado ' + a.estado + '">' + (a.estado === "pend" ? "⏳ " + t("pend") : a.estado === "excel" ? "✓✓ " + t("enExcel") : "⏳ " + t("porRecoger")) + "</span></div>").join("") + "</div></div>";
+  v.innerHTML = h;
+  const lee2 = () => {
+    F.que = v.querySelector("#aQue").value; F.nota = v.querySelector("#aNota").value;
+    const d = v.querySelector("#aDesde"); if (d) F.desde = d.value;
+    const ha = v.querySelector("#aHasta"); if (ha) F.hasta = ha.value;
+    const ho = v.querySelector("#aHora"); if (ho) F.hora = ho.value;
+    const du = v.querySelector("#aDur"); if (du) F.dur = du.value;
+  };
+  const re = fn => e => { lee2(); fn(e.currentTarget.dataset); F.error = ""; pintaApuntar(); };
+  v.querySelectorAll("[data-tipo]").forEach(e => e.onclick = re(d => { F.tipo = F.tipo === d.tipo ? "" : d.tipo; }));
+  v.querySelectorAll("[data-dia]").forEach(e => e.onclick = re(d => {
+    F.otro = d.dia === "otro"; if (d.dia === "hoy") F.desde = hoyIso(); if (d.dia === "manana") F.desde = manana;
+  }));
+  v.querySelectorAll("[data-varios]").forEach(e => e.onclick = re(() => { F.varios = !F.varios; if (!F.varios) F.hasta = ""; }));
+  v.querySelectorAll("[data-todo]").forEach(e => e.onclick = re(d => { F.todo = d.todo === "1"; }));
+  v.querySelectorAll("[data-rep]").forEach(e => e.onclick = re(d => { F.rep = d.rep; }));
+  v.querySelectorAll("[data-aviso]").forEach(e => e.onclick = re(d => { F.aviso = d.aviso; }));
+  v.querySelectorAll("[data-imp]").forEach(e => e.onclick = re(() => { F.imp = !F.imp; }));
+  const ad = v.querySelector("#aDesde"); if (ad) ad.onchange = () => { lee2(); pintaApuntar(); };
+  v.querySelector("#bVolverAp").onclick = () => { apForm = null; irA(volverDe); };
+  v.querySelector("#bGuardaAp").onclick = () => { lee2(); guardaApunte(); };
+}
+function guardaApunte() {
+  const F = apForm, que = limpio(F.que);
+  const hasta = F.varios && F.hasta > F.desde ? F.hasta : "";
+  F.error = !que ? t("apErrQue") : !/^\d{4}-\d{2}-\d{2}$/.test(F.desde) ? t("errFecha") : (F.varios && F.hasta && F.hasta <= F.desde) ? t("apErrHasta")
+    : (!F.todo && !/^\d{1,2}:\d{2}/.test(F.hora)) ? t("apErrHora") : "";
+  if (F.error) { pintaApuntar(); return; }
+  const hora = F.todo ? "" : F.hora.slice(0, 5), dur = F.todo ? "" : F.dur;
+  const tp = TIPOS_AP[F.tipo] ? TIPOS_AP[F.tipo][0] + " " : "";
+  const resumen = tp + (F.imp ? "★ " : "") + que + " · " + fechaCorta(F.desde) + (hasta ? " – " + fechaCorta(hasta) : "") + (hora ? " " + hora : "");
+  // «tipo» ya lo usa el Excel para saber qué archivo es (Apunte); el tipo de apunte va en «tipoap».
+  const a = creaAccion("apunte", ["tipo=Apunte", "que=" + que, "tipoap=" + F.tipo, "desde=" + F.desde, "hasta=" + hasta, "hora=" + hora, "dur=" + dur,
+    "repite=" + F.rep, "aviso=" + F.aviso, "importante=" + (F.imp ? "1" : ""), "nota=" + limpio(F.nota)], resumen);
+  if (!a) { F.error = t("errEspacio"); pintaApuntar(); return; }
+  apuntesTel[a.id] = { f0: F.desde, f1: hasta, h: hora, d: +dur || 0, que: que, tipo: F.tipo, rep: F.rep, imp: F.imp }; guarda("apuntes", apuntesTel);
+  apForm = null;
+  exito(t("apGuardado")); irA(volverDe === "Apuntar" ? "Agenda" : volverDe);
 }
 
 function pintaAjustes() {
@@ -701,15 +867,17 @@ function pintaEntrar() {
 }
 
 // 1.3: color de cada sección, como en el Excel (Agenda violeta, Clases azul, Gastos coral).
-const SECCION = { Inicio: "agenda", Agenda: "agenda", Juego: "agenda", Ajustes: "agenda", Cobros: "clases", Lista: "clases", Gasto: "gastos" };
-const VISTAS = { Inicio: pintaInicio, Gasto: pintaGasto, Cobros: pintaCobros, Agenda: pintaAgenda, Ajustes: pintaAjustes, Lista: pintaLista, Juego: () => pintaJuego() };
+const SECCION = { Inicio: "agenda", Agenda: "agenda", Apuntar: "agenda", Juego: "agenda", Ajustes: "agenda", Cobros: "clases", Lista: "clases", Gasto: "gastos", Deporte: "bienestar" };
+const VISTAS = { Inicio: pintaInicio, Gasto: pintaGasto, Cobros: pintaCobros, Agenda: pintaAgenda, Ajustes: pintaAjustes, Lista: pintaLista, Juego: () => pintaJuego(),
+  Apuntar: pintaApuntar, Deporte: () => { if (window.pintaDeporte) window.pintaDeporte(); } };
 function pinta() {
   document.querySelectorAll("nav [data-i]").forEach(e => e.textContent = t(e.dataset.i));
   const sinCuenta = !DEMO && listo && !cuenta;
   if (vista === "Lista" && !claseAbierta) vista = "Inicio";
+  if (vista === "Apuntar" && !apForm) vista = "Agenda";
   document.getElementById("nav").classList.toggle("oculto", sinCuenta);
   Object.keys(VISTAS).concat("Entrar").forEach(n => document.getElementById("v" + n).classList.toggle("oculto", sinCuenta ? n !== "Entrar" : n !== vista));
-  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === vista));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === vista || (vista === "Apuntar" && b.dataset.v === "Agenda")));
   if (sinCuenta) { pintaEntrar(); return; }
   document.body.classList.toggle("en-juego", vista === "Juego");
   document.body.dataset.sec = SECCION[vista] || "agenda";
@@ -718,7 +886,7 @@ function pinta() {
   const br = document.getElementById("bReentrar"); if (br) br.onclick = () => pca.acquireTokenRedirect({ scopes: SCOPES, account: cuenta });
 }
 
-function irA(v) { if (window.paraTarta) window.paraTarta(); vista = v; if (v === "Agenda") semana = 0; if (v === "Cobros") alumnoCobro = null; if (v !== "Lista") claseAbierta = null; pinta(); window.scrollTo(0, 0); }
+function irA(v) { if (window.paraTarta) window.paraTarta(); vista = v; if (v === "Agenda") semana = 0; if (v === "Cobros") alumnoCobro = null; if (v !== "Lista") claseAbierta = null; if (v !== "Apuntar") apForm = null; pinta(); window.scrollTo(0, 0); }
 
 // ---------- Arranque ----------
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => irA(b.dataset.v));
