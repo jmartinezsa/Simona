@@ -1,5 +1,5 @@
 "use strict";
-// App de Simona — versión 1.2.
+// App de Simona — versión 1.3.
 // Frase del día (con estrellas), agenda, pasar lista, cobros y gastos (con foto del ticket).
 // Lee datos_app.json (lo escribe el Excel) y deja cada acción como un archivo en Entrada/.
 
@@ -51,7 +51,12 @@ const T = {
     jCorta: "Faltan letras", jNoExiste: "Esa palabra no está en la lista", jBien: "¡Muy bien! Acertada en {n}/6", jEra: "La palabra era",
     jSignificado: "Ver el significado", jJugadas: "jugadas", jGanadas: "acertadas", jRachaC: "racha", jMejor: "mejor racha",
     jOtra: "Otra palabra", jHecha: "hecha ✓",
-    jAyuda: "Adivina la palabra de 5 letras en 6 intentos. Verde: la letra está en su sitio. Naranja: está, pero en otro sitio. Gris: no está."
+    jAyuda: "Adivina la palabra de 5 letras en 6 intentos. Verde: la letra está en su sitio. Naranja: está, pero en otro sitio. Gris: no está.",
+    datosViejos: "Los datos del Excel son del {f} (hace {d} días). Abre el Excel en el ordenador para ponerlos al día.",
+    masDeUnMes: "En naranja, las clases de hace más de un mes.", claseSuelta: "Clase suelta", fechaClase: "Día de la clase",
+    sueltaAyuda: "Para una clase que no está en la agenda. Añade el alumno y marca C o A.", errFechaFutura: "La clase no puede ser de un día futuro.",
+    cumpleTit: "¡Feliz cumpleaños, {n}!", cumpleTxt: "Toca las velas para apagarlas, o sopla.", soplar: "Soplar 🎤",
+    cumpleFin: "¡Que se cumplan todos tus deseos! 🎉", sinMicro: "Sin micrófono: toca las velas."
   },
   ro: {
     inicio: "Acasă", gasto: "Cheltuială", cobros: "Încasări", agenda: "Agenda", ajustes: "Setări",
@@ -92,7 +97,12 @@ const T = {
     semanaAnt: "Săptămâna trecută", semanaSig: "Săptămâna următoare", lei: "Lei", eur: "€",
     tGasto: "Cheltuială", tLista: "Prezență", tCobro: "Încasare", tNota: "Frază",
     disponible: "Disponibil", facturado: "Facturat {m}", gastado: "Cheltuit {m}",
-    cobradoPend: "Încasat {c} ({p} %) · De încasat {f}", delPresu: "{p} % din buget ({t})", cifrasDe: "Cifre din Excel de la {f}"
+    cobradoPend: "Încasat {c} ({p} %) · De încasat {f}", delPresu: "{p} % din buget ({t})", cifrasDe: "Cifre din Excel de la {f}",
+    datosViejos: "Datele din Excel sunt din {f} (acum {d} zile). Deschide Excelul pe calculator ca să le actualizezi.",
+    masDeUnMes: "Cu portocaliu, orele de acum mai mult de o lună.", claseSuelta: "Oră în plus", fechaClase: "Ziua orei",
+    sueltaAyuda: "Pentru o oră care nu e în agendă. Adaugă elevul și marchează C sau A.", errFechaFutura: "Ora nu poate fi într-o zi viitoare.",
+    cumpleTit: "La mulți ani, {n}!", cumpleTxt: "Atinge lumânările ca să le stingi, sau suflă.", soplar: "Suflă 🎤",
+    cumpleFin: "Să ți se împlinească toate dorințele! 🎉", sinMicro: "Fără microfon: atinge lumânările."
   }
 };
 
@@ -110,6 +120,7 @@ let cobrados = lee("cobrados", {});       // {"idAlumno|fecha": acc}
 let notas = lee("notas", {});             // {idFrase: {n, acc}}
 let vista = "Inicio", semana = 0, aviso = "", sincronizando = false, ultimoIntento = 0;
 let pca = null, cuenta = null, instalable = null, listo = DEMO;
+let volverDe = "Inicio";
 let claseAbierta = null, listaTmp = {}, extrasTmp = [], alumnoCobro = null, cobroSel = {}, fechaCobro = "";
 const form = { cat: "", sub: "", fecha: "", importe: "", moneda: ajustes.moneda, nota: "", error: "", foto: null };
 
@@ -126,6 +137,14 @@ function fechaCorta(s) { const d = deIso(s); return String(d.getDate()).padStart
 function fechaLarga(s) { const x = deIso(s).toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" }); return x.charAt(0).toUpperCase() + x.slice(1); }
 function hora(d) { return d.toLocaleTimeString(loc(), { hour: "2-digit", minute: "2-digit" }); }
 function toast(m) { const e = document.getElementById("toast"); e.textContent = m; e.classList.add("ver"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("ver"), 2600); }
+// 1.3: al guardar, vibración corta y un ✓ grande que se va solo (más el aviso de siempre abajo).
+function exito(m) {
+  try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) { /* sin vibración */ }
+  const e = document.getElementById("ok");
+  e.classList.remove("ver"); void e.offsetWidth; e.classList.add("ver");
+  clearTimeout(exito.t); exito.t = setTimeout(() => e.classList.remove("ver"), 1100);
+  if (m) toast(m);
+}
 function alumno(id) { return ((datos && datos.alumnos) || []).find(a => String(a.id) === String(id)); }
 function nombreAlumno(id) { const a = alumno(id); return a ? a.n : "#" + id; }
 function nuevoId() { return (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/-/g, ""); }
@@ -282,6 +301,10 @@ function porCobrar() {
   return [...m.values()].sort((a, b) => a.f.localeCompare(b.f));
 }
 
+// 1.3: una clase es «vieja» si es de hace más de un mes (mismo día del mes anterior).
+function haceUnMes() { const d = new Date(); return iso(new Date(d.getFullYear(), d.getMonth() - 1, d.getDate())); }
+// Para ordenar a quién cobrar primero: todo en lei (el euro, aproximado; solo sirve para el orden).
+function enLei(lista) { return lista.reduce((s, p) => s + Number(p.imp || 0) * (p.mon === "EUR" ? 5 : 1), 0); }
 function totales(lista) {
   const s = {}; lista.forEach(p => { s[p.mon] = (s[p.mon] || 0) + Number(p.imp || 0); });
   return Object.keys(s).map(m => dinero(s[m], m)).join(" + ") || dinero(0, "RON");
@@ -307,8 +330,17 @@ function activaClases(raiz) {
   });
 }
 
+// 1.3: aviso naranja si los datos del Excel tienen más de 2 días
+function htmlDatosViejos() {
+  if (DEMO || !datos || !datos.generado) return "";
+  const g = new Date(datos.generado);
+  if (isNaN(g)) return "";
+  const d = Math.round((deIso(hoyIso()) - deIso(datos.generado.slice(0, 10))) / 86400000);   // días de calendario
+  if (d <= 2) return "";
+  return '<div class="aviso viejo">' + esc(t("datosViejos", { f: g.toLocaleDateString(loc(), { day: "numeric", month: "short" }), d: d })) + "</div>";
+}
 function htmlAviso() {
-  let s = "";
+  let s = htmlDatosViejos();
   if (DEMO) s += '<div class="aviso">' + t("demo") + "</div>";
   if (aviso === "reentrar") s += '<div class="aviso">' + t("reentrar") + ' <button id="bReentrar" style="margin-top:8px;width:100%">' + t("entrar") + "</button></div>";
   else if (aviso) s += '<div class="aviso">' + t(aviso) + "</div>";
@@ -396,7 +428,7 @@ function pintaInicio() {
         : '<div class="tr">' + t("sinfrase") + "</div>") +
     (frAyer ? '<div class="ayer"><span class="peq" style="color:var(--v)">' + t("ayer") + ": «" + esc(frAyer.t.length > 40 ? frAyer.t.slice(0, 40) + "…" : frAyer.t) + "»</span>" + estrellas(frAyer) + "</div>" : "") + "</div>" +
     '<div class="tarjeta"><div class="peq">' + t("hoy") + (evs.some(esClase) ? " · " + t("tocaLista") : "") + "</div>" +
-    (evs.length ? evs.map(a => lineaEvento(a, true)).join("") : '<div class="vacio">' + t("nadaHoy") + "</div>") + "</div>" +
+    (evs.length ? evs.map(a => lineaEvento(a, true)).join("") : '<div class="vacio">' + t("nadaHoy") + "</div>") + botonSuelta() + "</div>" +
     '<button class="principal" style="margin-top:16px" id="bApuntar">+ ' + t("apuntar") + "</button>" +
     '<button class="j-entrada" id="bJuego"><span class="j-mini">' + (ajustes.idioma === "ro" ? "Ș" : "Ñ") + "</span>" + t("jBoton") +
     (typeof juegoHechoHoy === "function" && juegoHechoHoy() ? ' <span class="peq">· ' + t("jHecha") + "</span>" : "") + "</button>" +
@@ -405,11 +437,31 @@ function pintaInicio() {
   v.querySelector("#bApuntar").onclick = () => irA("Gasto");
   v.querySelector("#bJuego").onclick = () => irA("Juego");
   v.querySelectorAll("[data-frase]").forEach(b => b.onclick = () => puntua(b.dataset.frase, +b.dataset.n));
-  activaClases(v);
+  activaClases(v); activaSuelta(v);
+  if (esCumple()) pintaCumple(v);
+}
+
+// ----- Cumpleaños de Simona (1 de junio) -----
+function esCumple() { const d = new Date(); return (d.getMonth() === 5 && d.getDate() === 1) || /[?&]cumple\b/.test(location.search); }
+function pintaCumple(v) {
+  const hueco = document.createElement("div"); hueco.id = "cumple";
+  v.insertBefore(hueco, v.children[2] || null);
+  if (window.pintaTarta) { window.pintaTarta(hueco); return; }
+  if (!pintaCumple.carga) pintaCumple.carga = cargaScript("tarta.js").catch(e => { pintaCumple.carga = null; throw e; });
+  pintaCumple.carga.then(() => { const h = document.getElementById("cumple"); if (h) window.pintaTarta(h); }).catch(() => hueco.remove());
 }
 
 // ----- Pasar lista -----
+// 1.3: «Clase suelta» = pasar lista a alumnos un día sin clase en la agenda.
+// El Excel (AplicarLista) solo usa la fecha y los alumnos, así que entra igual que una lista normal.
+function abreSuelta() {
+  abreLista({ id: "", f: hoyIso(), h: "", t: t("claseSuelta"), k: "SUELTA", al: [], bg: "#E6F1FB", fg: "#0C447C", suelta: true });
+}
+function botonSuelta() { return '<button class="b-suelta" data-suelta="1">+ ' + t("claseSuelta") + "</button>"; }
+function activaSuelta(raiz) { raiz.querySelectorAll("[data-suelta]").forEach(b => b.onclick = abreSuelta); }
+
 function abreLista(ev) {
+  volverDe = vista === "Lista" ? volverDe : vista;
   claseAbierta = ev; listaTmp = Object.assign({}, listaDe(ev));
   extrasTmp = Object.keys(listaTmp).filter(id => !(ev.al || []).map(String).includes(id));
   vista = "Lista"; pinta(); window.scrollTo(0, 0);
@@ -422,8 +474,10 @@ function pintaLista() {
   let h = '<button class="volver" id="bVolver">‹ ' + t("volver") + "</button>" +
     "<h2>" + t("pasarLista") + "</h2>" +
     '<div class="ev" style="background:' + esc(ev.bg) + ";color:" + esc(ev.fg) + '"><span class="h">' + esc(ev.h) + "</span><span>" + esc(ev.t) + "</span></div>" +
-    '<div class="peq" style="margin:6px 0 4px">' + esc(fechaLarga(ev.f)) + " · " + t("leyenda") + "</div>";
-  if (!ids.length) h += '<div class="aviso">' + t("sinAlumnosClase") + "</div>";
+    (ev.suelta ? '<div class="peq" style="margin-top:8px">' + t("sueltaAyuda") + '</div><label for="iFechaSuelta">' + t("fechaClase") + "</label>" +
+      '<input id="iFechaSuelta" type="date" max="' + hoyIso() + '" value="' + esc(ev.f) + '"><div class="peq" style="margin:6px 0 4px">' + t("leyenda") + "</div>"
+      : '<div class="peq" style="margin:6px 0 4px">' + esc(fechaLarga(ev.f)) + " · " + t("leyenda") + "</div>");
+  if (!ids.length && !ev.suelta) h += '<div class="aviso">' + t("sinAlumnosClase") + "</div>";
   h += ids.map(id => {
     const al = alumno(id) || { n: "#" + id, cat: "" };
     return '<div class="alumno"><div><b>' + esc(al.n) + '</b><div class="peq">' + esc(al.cat || "") + "</div></div>" +
@@ -434,7 +488,8 @@ function pintaLista() {
   h += '<div class="error" id="eLista"></div><button class="principal" id="bGuardaLista">' + t("guardar") + "</button>" +
     '<div class="peq" style="margin-top:8px">✕ = ' + t("noVino") + "</div>";
   v.innerHTML = h;
-  v.querySelector("#bVolver").onclick = () => irA("Inicio");
+  v.querySelector("#bVolver").onclick = () => irA(volverDe);
+  const fs = v.querySelector("#iFechaSuelta"); if (fs) fs.onchange = () => { ev.f = fs.value; };
   v.querySelectorAll("[data-al]").forEach(b => b.onclick = () => {
     listaTmp[b.dataset.al] = listaTmp[b.dataset.al] === b.dataset.c ? undefined : b.dataset.c;
     if (!listaTmp[b.dataset.al]) delete listaTmp[b.dataset.al];
@@ -444,12 +499,17 @@ function pintaLista() {
   v.querySelector("#bGuardaLista").onclick = () => {
     const ids2 = Object.keys(listaTmp);
     if (!ids2.length) { v.querySelector("#eLista").textContent = t("errLista"); return; }
+    if (ev.suelta) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(ev.f)) { v.querySelector("#eLista").textContent = t("errFecha"); return; }
+      if (ev.f > hoyIso()) { v.querySelector("#eLista").textContent = t("errFechaFutura"); return; }
+      ev.id = ev.f + "|S|" + nuevoId().slice(0, 8);   // la fecha delante: así «Cobros» sabe el día
+    }
     const resumen = ev.t + " · " + fechaCorta(ev.f) + " · " + ids2.map(id => nombreAlumno(id).split(" ")[0] + " " + (listaTmp[id] === "X" ? "✕" : listaTmp[id])).join(", ");
     const a = creaAccion("asist", ["tipo=Asistencia", "clase=" + limpio(ev.id), "fecha=" + ev.f, "hora=" + limpio(ev.h), "grupo=" + limpio(ev.k === "GRUPO" ? ev.t : "")]
       .concat(ids2.map(id => "alumno=" + id + ";" + listaTmp[id])), resumen);
     if (!a) { toast(t("errEspacio")); return; }
     marcas[ev.id] = { acc: a.id, l: Object.assign({}, listaTmp) }; guarda("marcas", marcas);
-    toast(t("listaGuardada")); irA("Inicio");
+    exito(t("listaGuardada")); irA(volverDe);
   };
 }
 
@@ -459,10 +519,13 @@ function pintaCobros() {
   if (alumnoCobro !== null) { pintaCobroAlumno(v, todos.filter(p => String(p.id) === String(alumnoCobro))); return; }
   const porAl = {};
   todos.forEach(p => { (porAl[p.id] = porAl[p.id] || []).push(p); });
-  const orden = Object.keys(porAl).sort((a, b) => nombreAlumno(a).localeCompare(nombreAlumno(b)));
+  const orden = Object.keys(porAl).sort((a, b) => enLei(porAl[b]) - enLei(porAl[a]) || nombreAlumno(a).localeCompare(nombreAlumno(b)));
+  const lim = haceUnMes(), hayViejas = todos.some(p => p.f < lim);
   v.innerHTML = "<h2>" + t("cobrosTit") + "</h2>" + htmlAviso() +
-    (orden.length ? orden.map(id => '<div class="tarjeta toca fila-al" data-cobro="' + esc(id) + '"><div><b>' + esc(nombreAlumno(id)) + '</b><div class="peq">' +
-      (porAl[id].length === 1 ? t("clase1") : t("clases", { n: porAl[id].length })) + " · " + porAl[id].map(p => fechaCorta(p.f) + (p.c === "A2" ? "×2" : "")).join(", ") + "</div></div>" +
+    (hayViejas ? '<div class="peq leyenda-vieja">' + t("masDeUnMes") + "</div>" : "") +
+    (orden.length ? orden.map(id => '<div class="tarjeta toca fila-al' + (porAl[id].some(p => p.f < lim) ? " debe-viejo" : "") + '" data-cobro="' + esc(id) + '"><div><b>' + esc(nombreAlumno(id)) + '</b><div class="peq">' +
+      (porAl[id].length === 1 ? t("clase1") : t("clases", { n: porAl[id].length })) + " · " +
+      porAl[id].map(p => (p.f < lim ? '<span class="vieja">' : "<span>") + fechaCorta(p.f) + (p.c === "A2" ? "×2" : "") + "</span>").join(", ") + "</div></div>" +
       '<div class="importe">' + totales(porAl[id]) + " ›</div></div>").join("")
       : '<div class="tarjeta vacio">' + t("nadieDebe") + "</div>");
   v.querySelectorAll("[data-cobro]").forEach(e => e.onclick = () => {
@@ -473,10 +536,10 @@ function pintaCobros() {
 }
 
 function pintaCobroAlumno(v, lista) {
-  const sel = lista.filter(p => cobroSel[p.f]);
+  const sel = lista.filter(p => cobroSel[p.f]), lim = haceUnMes();
   v.innerHTML = '<button class="volver" id="bVolver">‹ ' + t("volver") + "</button><h2>" + esc(nombreAlumno(alumnoCobro)) + "</h2>" +
     '<div class="peq">' + t("marcaPaga") + "</div>" +
-    lista.map(p => '<label class="check"><input type="checkbox" data-f="' + p.f + '"' + (cobroSel[p.f] ? " checked" : "") + "><span>" + esc(fechaLarga(p.f)) +
+    lista.map(p => '<label class="check"><input type="checkbox" data-f="' + p.f + '"' + (cobroSel[p.f] ? " checked" : "") + "><span" + (p.f < lim ? ' class="vieja"' : "") + ">" + esc(fechaLarga(p.f)) +
       (p.c === "A2" ? " · ×2" : "") + (p.tel ? ' <span class="peq">(' + t("delTelefono") + ")</span>" : "") + "</span><b>" + dinero(p.imp, p.mon) + "</b></label>").join("") +
     '<label for="iFechaCobro">' + t("fechaCobro") + '</label><input id="iFechaCobro" type="date" value="' + esc(fechaCobro) + '">' +
     '<div class="total">' + t("total") + ": <b>" + (sel.length ? totales(sel) : "—") + "</b></div>" +
@@ -492,7 +555,7 @@ function pintaCobroAlumno(v, lista) {
       nombreAlumno(alumnoCobro) + " · " + totales(sel));
     if (!a) { toast(t("errEspacio")); return; }
     sel.forEach(p => { cobrados[p.id + "|" + p.f] = a.id; }); guarda("cobrados", cobrados);
-    toast(t("cobroGuardado")); alumnoCobro = null; pintaCobros();
+    exito(t("cobroGuardado")); alumnoCobro = null; pintaCobros();
   };
 }
 
@@ -576,7 +639,7 @@ function guardaGasto(haySubs) {
   if (!a) { form.error = t("errEspacio"); pintaGasto(); return; }
   if (DEMO && a.foto) delete a.foto.data;
   form.sub = ""; form.importe = ""; form.nota = ""; form.error = ""; form.fecha = hoyIso(); form.foto = null;
-  toast(DEMO ? t("guardadoDemo") : t("guardado"));
+  exito(DEMO ? t("guardadoDemo") : t("guardado"));
   pintaGasto();
 }
 
@@ -584,7 +647,7 @@ function pintaAgenda() {
   const lun = sumaDias(lunes(new Date()), semana * 7), dom = sumaDias(lun, 6);
   const f1 = lun.toLocaleDateString(loc(), { day: "numeric", month: "short" }), f2 = dom.toLocaleDateString(loc(), { day: "numeric", month: "short" });
   let h = '<div class="cab"><div class="flechas"><button id="bAnt" aria-label="' + t("semanaAnt") + '">‹</button></div><h2 style="margin:0">' + esc(f1 + " – " + f2) +
-    '</h2><div class="flechas"><button id="bSig" aria-label="' + t("semanaSig") + '">›</button></div></div>' + htmlAviso();
+    '</h2><div class="flechas"><button id="bSig" aria-label="' + t("semanaSig") + '">›</button></div></div>' + htmlAviso() + botonSuelta();
   for (let i = 0; i < 7; i++) {
     const d = sumaDias(lun, i), f = iso(d), evs = eventosDe(f), esHoy = f === hoyIso();
     const nom = d.toLocaleDateString(loc(), { weekday: "long", day: "numeric" });
@@ -598,7 +661,7 @@ function pintaAgenda() {
   const v = document.getElementById("vAgenda"); v.innerHTML = h;
   v.querySelector("#bAnt").onclick = () => { semana--; pintaAgenda(); };
   v.querySelector("#bSig").onclick = () => { semana++; pintaAgenda(); };
-  activaClases(v);
+  activaClases(v); activaSuelta(v);
 }
 
 function pintaAjustes() {
@@ -637,6 +700,8 @@ function pintaEntrar() {
   document.querySelectorAll("#vEntrar [data-idioma]").forEach(e => e.onclick = () => { ajustes.idioma = e.dataset.idioma; guarda("ajustes", ajustes); pinta(); });
 }
 
+// 1.3: color de cada sección, como en el Excel (Agenda violeta, Clases azul, Gastos coral).
+const SECCION = { Inicio: "agenda", Agenda: "agenda", Juego: "agenda", Ajustes: "agenda", Cobros: "clases", Lista: "clases", Gasto: "gastos" };
 const VISTAS = { Inicio: pintaInicio, Gasto: pintaGasto, Cobros: pintaCobros, Agenda: pintaAgenda, Ajustes: pintaAjustes, Lista: pintaLista, Juego: () => pintaJuego() };
 function pinta() {
   document.querySelectorAll("nav [data-i]").forEach(e => e.textContent = t(e.dataset.i));
@@ -647,12 +712,13 @@ function pinta() {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === vista));
   if (sinCuenta) { pintaEntrar(); return; }
   document.body.classList.toggle("en-juego", vista === "Juego");
+  document.body.dataset.sec = SECCION[vista] || "agenda";
   VISTAS[vista]();
   document.querySelectorAll(".bInstalar").forEach(b => b.onclick = async () => { if (!instalable) return; instalable.prompt(); await instalable.userChoice; instalable = null; pinta(); });
   const br = document.getElementById("bReentrar"); if (br) br.onclick = () => pca.acquireTokenRedirect({ scopes: SCOPES, account: cuenta });
 }
 
-function irA(v) { vista = v; if (v === "Agenda") semana = 0; if (v === "Cobros") alumnoCobro = null; if (v !== "Lista") claseAbierta = null; pinta(); window.scrollTo(0, 0); }
+function irA(v) { if (window.paraTarta) window.paraTarta(); vista = v; if (v === "Agenda") semana = 0; if (v === "Cobros") alumnoCobro = null; if (v !== "Lista") claseAbierta = null; pinta(); window.scrollTo(0, 0); }
 
 // ---------- Arranque ----------
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => irA(b.dataset.v));
