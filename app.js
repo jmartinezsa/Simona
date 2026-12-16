@@ -65,7 +65,7 @@ const T = {
     apMes: "Cada mes", apAnio: "Cada año", apAvisar: "Avisarme (en el Excel)", apMismoDia: "El mismo día", apDiaAntes: "El día antes",
     apSemanaAntes: "Una semana antes", apImportante: "★ Importante", apErrQue: "Escribe qué es", apErrHasta: "El último día tiene que ser después del primero",
     apErrHora: "Elige la hora", apGuardado: "Apuntado. Llega al Excel al abrirlo.", apUltimos: "Últimos apuntes", porRecoger: "por recoger",
-    tApunte: "Apunte", diasN: "{n} días",
+    tApunte: "Apunte", diasN: "{n} días", apSale: "Sale (primer día)", apLlega: "Llega (último día, opcional)", sale: "sale {h}", llega: "llega {h}",
     tipos: { "Casa y familia": "Casa y familia", "Médico y citas": "Médico y citas", "Viajes": "Viajes", "Ocio y amigos": "Ocio y amigos",
       "Recados y papeles": "Recados y papeles", "Compromisos": "Compromisos" }
   },
@@ -121,7 +121,7 @@ const T = {
     apMes: "În fiecare lună", apAnio: "În fiecare an", apAvisar: "Amintește-mi (în Excel)", apMismoDia: "În aceeași zi", apDiaAntes: "Cu o zi înainte",
     apSemanaAntes: "Cu o săptămână înainte", apImportante: "★ Important", apErrQue: "Scrie ce este", apErrHasta: "Ultima zi trebuie să fie după prima",
     apErrHora: "Alege ora", apGuardado: "Notat. Ajunge în Excel când îl deschizi.", apUltimos: "Ultimele notițe", porRecoger: "de preluat",
-    tApunte: "Notiță", diasN: "{n} zile",
+    tApunte: "Notiță", diasN: "{n} zile", apSale: "Plecare (prima zi)", apLlega: "Sosire (ultima zi, opțional)", sale: "pleacă {h}", llega: "sosește {h}",
     tipos: { "Casa y familia": "Casă și familie", "Médico y citas": "Medic și programări", "Viajes": "Călătorii", "Ocio y amigos": "Timp liber și prieteni",
       "Recados y papeles": "Cumpărături și acte", "Compromisos": "Angajamente" }
   }
@@ -335,8 +335,13 @@ function apuntesLocalesDe(f) {
     const p = apuntesTel[acc];
     if (!apuntaEnDia(p, f)) continue;
     const tp = TIPOS_AP[p.tipo] || ["", COLOR_PERSONAL];
-    const varios = p.f1 && p.f1 > p.f0 && !p.rep ? " (" + fechaCorta(p.f0) + " - " + fechaCorta(p.f1) + ")" : "";
-    r.push({ f: f, h: p.h || "", d: p.d || 0, t: (tp[0] ? tp[0] + " " : "") + (p.imp ? "★ " : "") + p.que + varios, n: "", k: p.h ? "PERSONAL" : "DIA",
+    const multi = p.f1 && p.f1 > p.f0 && !p.rep;
+    let varios = multi ? " (" + fechaCorta(p.f0) + " - " + fechaCorta(p.f1) + ")" : "";
+    // Varios días con hora: como en el Excel, va en «todo el día» de cada día, con la salida el primero y la llegada el último
+    if (multi && p.h && f === p.f0) varios += " · " + t("sale", { h: p.h });
+    if (multi && p.llega && f === p.f1) varios += " · " + t("llega", { h: p.llega });
+    const conHora = p.h && !multi;
+    r.push({ f: f, h: conHora ? p.h : "", d: conHora ? p.d || 0 : 0, t: (tp[0] ? tp[0] + " " : "") + (p.imp ? "★ " : "") + p.que + varios, n: "", k: conHora ? "PERSONAL" : "DIA",
       bg: mezcla(tp[1], 0.75, true), fg: mezcla(tp[1], 0.45, false), x: "", tel: true });
   }
   return r;
@@ -758,7 +763,7 @@ function pintaAgenda() {
 // ----- 2.6: «+ Apuntar» desde el móvil (llega al Excel como «apunte_….txt», modApuntar.AplicarApunteApp) -----
 let apForm = null;
 function abreApuntar() {
-  apForm = { que: "", tipo: "", desde: hoyIso(), hasta: "", varios: false, otro: false, todo: true, hora: "", dur: "60", rep: "", aviso: "", imp: false, nota: "", error: "" };
+  apForm = { que: "", tipo: "", desde: hoyIso(), hasta: "", varios: false, otro: false, todo: true, hora: "", llega: "", dur: "60", rep: "", aviso: "", imp: false, nota: "", error: "" };
   volverDe = vista === "Apuntar" ? volverDe : vista;
   vista = "Apuntar"; pinta(); window.scrollTo(0, 0);
 }
@@ -778,7 +783,9 @@ function pintaApuntar() {
   if (otro || F.varios) h += '<div class="fila">' + '<div><label for="aDesde">' + t("fecha") + '</label><input id="aDesde" type="date" value="' + esc(F.desde) + '"></div>' +
     (F.varios ? '<div><label for="aHasta">' + t("apHasta") + '</label><input id="aHasta" type="date" min="' + esc(F.desde) + '" value="' + esc(F.hasta) + '"></div>' : "") + "</div>";
   h += "<label>" + t("apHora") + '</label><div class="seg">' + chip("data-todo", "1", t("apTodoDia"), F.todo) + chip("data-todo", "0", t("apAUnaHora"), !F.todo) + "</div>";
-  if (!F.todo) h += '<div class="fila"><div><label for="aHora">' + t("apHora").replace(/[¿?]/g, "") + '</label><input id="aHora" type="time" value="' + esc(F.hora) + '"></div>' +
+  if (!F.todo && F.varios) h += '<div class="fila"><div><label for="aHora">' + t("apSale") + '</label><input id="aHora" type="time" value="' + esc(F.hora) + '"></div>' +
+    '<div><label for="aLlega">' + t("apLlega") + '</label><input id="aLlega" type="time" value="' + esc(F.llega) + '"></div></div>';
+  else if (!F.todo) h += '<div class="fila"><div><label for="aHora">' + t("apHora").replace(/[¿?]/g, "") + '</label><input id="aHora" type="time" value="' + esc(F.hora) + '"></div>' +
     '<div><label for="aDur">' + t("apDura") + '</label><select id="aDur">' + DUR.map(d => '<option value="' + d[0] + '"' + (F.dur === d[0] ? " selected" : "") + ">" + d[1] + "</option>").join("") + "</select></div></div>";
   h += "<label>" + t("apRepetir") + '</label><div class="chips">' +
     [["", "apNo"], ["S1", "apSemana"], ["LV", "apLV"], ["MD", "apMes"], ["AN", "apAnio"]].map(x => chip("data-rep", x[0], t(x[1]), F.rep === x[0])).join("") + "</div>" +
@@ -796,6 +803,7 @@ function pintaApuntar() {
     const d = v.querySelector("#aDesde"); if (d) F.desde = d.value;
     const ha = v.querySelector("#aHasta"); if (ha) F.hasta = ha.value;
     const ho = v.querySelector("#aHora"); if (ho) F.hora = ho.value;
+    const ll = v.querySelector("#aLlega"); if (ll) F.llega = ll.value;
     const du = v.querySelector("#aDur"); if (du) F.dur = du.value;
   };
   const re = fn => e => { lee2(); fn(e.currentTarget.dataset); F.error = ""; pintaApuntar(); };
@@ -818,14 +826,16 @@ function guardaApunte() {
   F.error = !que ? t("apErrQue") : !/^\d{4}-\d{2}-\d{2}$/.test(F.desde) ? t("errFecha") : (F.varios && F.hasta && F.hasta <= F.desde) ? t("apErrHasta")
     : (!F.todo && !/^\d{1,2}:\d{2}/.test(F.hora)) ? t("apErrHora") : "";
   if (F.error) { pintaApuntar(); return; }
-  const hora = F.todo ? "" : F.hora.slice(0, 5), dur = F.todo ? "" : F.dur;
+  const hora = F.todo ? "" : F.hora.slice(0, 5), multi = !!hasta;
+  const dur = F.todo || multi ? "" : F.dur;
+  const llega = !F.todo && multi && /^\d{1,2}:\d{2}/.test(F.llega) ? F.llega.slice(0, 5) : "";   // llegada: solo con varios días y hora de salida
   const tp = TIPOS_AP[F.tipo] ? TIPOS_AP[F.tipo][0] + " " : "";
-  const resumen = tp + (F.imp ? "★ " : "") + que + " · " + fechaCorta(F.desde) + (hasta ? " – " + fechaCorta(hasta) : "") + (hora ? " " + hora : "");
+  const resumen = tp + (F.imp ? "★ " : "") + que + " · " + fechaCorta(F.desde) + (hora ? " " + hora : "") + (hasta ? " – " + fechaCorta(hasta) + (llega ? " " + llega : "") : "");
   // «tipo» ya lo usa el Excel para saber qué archivo es (Apunte); el tipo de apunte va en «tipoap».
-  const a = creaAccion("apunte", ["tipo=Apunte", "que=" + que, "tipoap=" + F.tipo, "desde=" + F.desde, "hasta=" + hasta, "hora=" + hora, "dur=" + dur,
+  const a = creaAccion("apunte", ["tipo=Apunte", "que=" + que, "tipoap=" + F.tipo, "desde=" + F.desde, "hasta=" + hasta, "hora=" + hora, "llega=" + llega, "dur=" + dur,
     "repite=" + F.rep, "aviso=" + F.aviso, "importante=" + (F.imp ? "1" : ""), "nota=" + limpio(F.nota)], resumen);
   if (!a) { F.error = t("errEspacio"); pintaApuntar(); return; }
-  apuntesTel[a.id] = { f0: F.desde, f1: hasta, h: hora, d: +dur || 0, que: que, tipo: F.tipo, rep: F.rep, imp: F.imp }; guarda("apuntes", apuntesTel);
+  apuntesTel[a.id] = { f0: F.desde, f1: hasta, h: hora, llega: llega, d: +dur || 0, que: que, tipo: F.tipo, rep: F.rep, imp: F.imp }; guarda("apuntes", apuntesTel);
   apForm = null;
   exito(t("apGuardado")); irA(volverDe === "Apuntar" ? "Agenda" : volverDe);
 }
