@@ -528,7 +528,10 @@ function htmlProximos() {
   }
   return s ? '<div class="tarjeta"><div class="peq">' + t("proximos") + "</div>" + s + "</div>" : "";
 }
-function botonFab() { return '<button class="fab" data-fab="1">+ ' + t("apuntarAg") + "</button>"; }
+// Deporte y «+ Apuntar» solo con un Excel 2.6 (su datos_app.json trae «deporte»). Con un Excel anterior se ocultan:
+// ese Excel no sabe leer entreno_/apunte_, los apartaría como «tipo desconocido» y ya no se podrían recoger.
+function excel26() { return !!datos && Object.prototype.hasOwnProperty.call(datos, "deporte"); }
+function botonFab() { if (!excel26()) return ""; return '<button class="fab" data-fab="1">+ ' + t("apuntarAg") + "</button>"; }
 function activaFab(raiz) { raiz.querySelectorAll("[data-fab]").forEach(b => b.onclick = () => abreApuntar()); }
 
 // ----- Cumpleaños de Simona (1 de junio) -----
@@ -886,6 +889,8 @@ function pinta() {
   const sinCuenta = !DEMO && listo && !cuenta;
   if (vista === "Lista" && !claseAbierta) vista = "Inicio";
   if (vista === "Apuntar" && !apForm) vista = "Agenda";
+  if ((vista === "Deporte" || vista === "Apuntar") && !excel26()) vista = "Inicio";
+  const bDep = document.querySelector('nav [data-v="Deporte"]'); if (bDep) bDep.classList.toggle("oculto", !excel26());
   document.getElementById("nav").classList.toggle("oculto", sinCuenta);
   Object.keys(VISTAS).concat("Entrar").forEach(n => document.getElementById("v" + n).classList.toggle("oculto", sinCuenta ? n !== "Entrar" : n !== vista));
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === vista || (vista === "Apuntar" && b.dataset.v === "Agenda")));
