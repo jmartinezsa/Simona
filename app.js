@@ -61,7 +61,7 @@ const T = {
     proximos: "Próximos días", verTodo: "Todo", verClases: "Clases", verMio: "Lo mío", apuntarAg: "Apuntar",
     apTit: "Apuntar", apQue: "¿Qué?", apQuePh: "Por ejemplo: Cena con Ioana", apTipo: "Tipo (opcional)", apCuando: "¿Cuándo?",
     apManana: "Mañana", apOtroDia: "Otro día", apVarios: "Varios días", apHasta: "Hasta", apHora: "¿A qué hora?", apTodoDia: "Todo el día",
-    apAUnaHora: "A una hora", apDura: "Dura", apRepetir: "Repetir", apNo: "No", apSemana: "Cada semana", apLV: "De lunes a viernes",
+    apAUnaHora: "A una hora", apDura: "Dura", apRepetir: "Repetir", apNo: "No", apSemana: "Cada semana", apSemana2: "Cada 2 semanas", apLV: "De lunes a viernes",
     apMes: "Cada mes", apAnio: "Cada año", apAvisar: "Avisarme (en el Excel)", apMismoDia: "El mismo día", apDiaAntes: "El día antes",
     apSemanaAntes: "Una semana antes", apImportante: "★ Importante", apErrQue: "Escribe qué es", apErrHasta: "El último día tiene que ser después del primero",
     apErrHora: "Elige la hora", apGuardado: "Apuntado. Llega al Excel al abrirlo.", apUltimos: "Últimos apuntes", porRecoger: "por recoger",
@@ -117,7 +117,7 @@ const T = {
     proximos: "Zilele următoare", verTodo: "Tot", verClases: "Ore", verMio: "Ale mele", apuntarAg: "Notează",
     apTit: "Notează", apQue: "Ce?", apQuePh: "De exemplu: Cină cu Ioana", apTipo: "Tip (opțional)", apCuando: "Când?",
     apManana: "Mâine", apOtroDia: "Altă zi", apVarios: "Mai multe zile", apHasta: "Până la", apHora: "La ce oră?", apTodoDia: "Toată ziua",
-    apAUnaHora: "La o oră", apDura: "Durează", apRepetir: "Repetă", apNo: "Nu", apSemana: "În fiecare săptămână", apLV: "De luni până vineri",
+    apAUnaHora: "La o oră", apDura: "Durează", apRepetir: "Repetă", apNo: "Nu", apSemana: "În fiecare săptămână", apSemana2: "La 2 săptămâni", apLV: "De luni până vineri",
     apMes: "În fiecare lună", apAnio: "În fiecare an", apAvisar: "Amintește-mi (în Excel)", apMismoDia: "În aceeași zi", apDiaAntes: "Cu o zi înainte",
     apSemanaAntes: "Cu o săptămână înainte", apImportante: "★ Important", apErrQue: "Scrie ce este", apErrHasta: "Ultima zi trebuie să fie după prima",
     apErrHora: "Alege ora", apGuardado: "Notat. Ajunge în Excel când îl deschizi.", apUltimos: "Ultimele notițe", porRecoger: "de preluat",
@@ -323,6 +323,7 @@ function apuntaEnDia(p, f) {
   const d0 = deIso(p.f0), d = deIso(f), dif = Math.round((d - d0) / 86400000);
   switch (p.rep) {
     case "S1": return dif % 7 === 0;
+    case "S2": return dif % 14 === 0;
     case "LV": return d.getDay() >= 1 && d.getDay() <= 5;
     case "MD": return d.getDate() === d0.getDate();
     case "AN": return d.getDate() === d0.getDate() && d.getMonth() === d0.getMonth();
@@ -341,7 +342,7 @@ function apuntesLocalesDe(f) {
     if (multi && p.h && f === p.f0) varios += " · " + t("sale", { h: p.h });
     if (multi && p.llega && f === p.f1) varios += " · " + t("llega", { h: p.llega });
     const conHora = p.h && !multi;
-    r.push({ f: f, h: conHora ? p.h : "", d: conHora ? p.d || 0 : 0, t: (tp[0] ? tp[0] + " " : "") + (p.imp ? "★ " : "") + p.que + varios, n: "", k: conHora ? "PERSONAL" : "DIA",
+    r.push({ f: f, h: conHora ? p.h : "", d: conHora ? p.d || 0 : 0, t: "📱 " + (tp[0] ? tp[0] + " " : "") + (p.imp ? "★ " : "") + p.que + varios, n: "", k: conHora ? "PERSONAL" : "DIA",
       bg: mezcla(tp[1], 0.75, true), fg: mezcla(tp[1], 0.45, false), x: "", tel: true });
   }
   return r;
@@ -788,7 +789,7 @@ function pintaApuntar() {
   else if (!F.todo) h += '<div class="fila"><div><label for="aHora">' + t("apHora").replace(/[¿?]/g, "") + '</label><input id="aHora" type="time" value="' + esc(F.hora) + '"></div>' +
     '<div><label for="aDur">' + t("apDura") + '</label><select id="aDur">' + DUR.map(d => '<option value="' + d[0] + '"' + (F.dur === d[0] ? " selected" : "") + ">" + d[1] + "</option>").join("") + "</select></div></div>";
   h += "<label>" + t("apRepetir") + '</label><div class="chips">' +
-    [["", "apNo"], ["S1", "apSemana"], ["LV", "apLV"], ["MD", "apMes"], ["AN", "apAnio"]].map(x => chip("data-rep", x[0], t(x[1]), F.rep === x[0])).join("") + "</div>" +
+    [["", "apNo"], ["S1", "apSemana"], ["S2", "apSemana2"], ["LV", "apLV"], ["MD", "apMes"], ["AN", "apAnio"]].map(x => chip("data-rep", x[0], t(x[1]), F.rep === x[0])).join("") + "</div>" +
     "<label>" + t("apAvisar") + '</label><div class="chips">' +
     [["", "apNo"], ["DIA", "apMismoDia"], ["ANTES", "apDiaAntes"], ["SEMANA", "apSemanaAntes"]].map(x => chip("data-aviso", x[0], t(x[1]), F.aviso === x[0])).join("") +
     chip("data-imp", "1", t("apImportante"), F.imp) + "</div>" +
