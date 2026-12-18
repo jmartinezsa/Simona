@@ -65,6 +65,9 @@ const T = {
     apMes: "Cada mes", apAnio: "Cada año", apAvisar: "Avisarme (en el Excel)", apMismoDia: "El mismo día", apDiaAntes: "El día antes",
     apSemanaAntes: "Una semana antes", apImportante: "★ Importante", apErrQue: "Escribe qué es", apErrHasta: "El último día tiene que ser después del primero",
     apErrHora: "Elige la hora", apGuardado: "Apuntado. Llega al Excel al abrirlo.", apUltimos: "Últimos apuntes", porRecoger: "por recoger",
+    deshacer: "Deshacer", deshecho: "↩ deshecho", faltaExcel: "falta el Excel", tAnular: "Deshacer",
+    deshacerQ: "¿Deshacer esto?", deshacerEnv: "Ya se envió a OneDrive. El Excel lo quitará la próxima vez que se abra.",
+    deshacerHecho: "Deshecho.", noAnular: "El Excel ya lo ha recogido: corrígelo en el Excel.", deshacerAyuda: "«Deshacer» solo en los 5 últimos y de los últimos 7 días. Lo más viejo se corrige en el Excel.",
     tApunte: "Apunte", diasN: "{n} días", apSale: "Sale (primer día)", apLlega: "Llega (último día, opcional)", sale: "sale {h}", llega: "llega {h}",
     tipos: { "Casa y familia": "Casa y familia", "Médico y citas": "Médico y citas", "Viajes": "Viajes", "Ocio y amigos": "Ocio y amigos",
       "Recados y papeles": "Recados y papeles", "Compromisos": "Compromisos" }
@@ -121,6 +124,9 @@ const T = {
     apMes: "În fiecare lună", apAnio: "În fiecare an", apAvisar: "Amintește-mi (în Excel)", apMismoDia: "În aceeași zi", apDiaAntes: "Cu o zi înainte",
     apSemanaAntes: "Cu o săptămână înainte", apImportante: "★ Important", apErrQue: "Scrie ce este", apErrHasta: "Ultima zi trebuie să fie după prima",
     apErrHora: "Alege ora", apGuardado: "Notat. Ajunge în Excel când îl deschizi.", apUltimos: "Ultimele notițe", porRecoger: "de preluat",
+    deshacer: "Anulează", deshecho: "↩ anulat", faltaExcel: "lipsește Excelul", tAnular: "Anulare",
+    deshacerQ: "Anulezi asta?", deshacerEnv: "A fost deja trimisă la OneDrive. Excelul o va șterge data viitoare când se deschide.",
+    deshacerHecho: "Anulat.", noAnular: "Excelul l-a preluat deja: corectează în Excel.", deshacerAyuda: "«Anulează» doar la ultimele 5 și din ultimele 7 zile. Ce e mai vechi se corectează în Excel.",
     tApunte: "Notiță", diasN: "{n} zile", apSale: "Plecare (prima zi)", apLlega: "Sosire (ultima zi, opțional)", sale: "pleacă {h}", llega: "sosește {h}",
     tipos: { "Casa y familia": "Casă și familie", "Médico y citas": "Medic și programări", "Viajes": "Călătorii", "Ocio y amigos": "Timp liber și prieteni",
       "Recados y papeles": "Cumpărături și acte", "Compromisos": "Angajamente" }
@@ -444,7 +450,7 @@ function resumenMes() {
   if (!r0 || typeof r0 !== "object") return null;
   const r = Object.assign({ fact: 0, cob: 0, pend: 0, gas: 0, presu: 0, disp: 0, dispEur: 0 }, r0);
   cola.forEach(a => {
-    if (a.tipo !== "gasto" || a.estado === "excel") return;
+    if (a.tipo !== "gasto" || a.estado === "excel" || a.anulada) return;
     const f = campo(a.texto, "fecha"), imp = parseFloat(campo(a.texto, "importe")) || 0;
     if (campo(a.texto, "moneda") === "EUR") { r.dispEur -= imp; return; }
     r.disp -= imp;
@@ -687,13 +693,9 @@ function pintaGasto() {
       : '<label class="boton camara">📷 ' + t("hacerFoto") + '<input id="iFoto" type="file" accept="image/*" capture="environment" hidden></label>') +
     '<div class="error" id="eForm">' + esc(form.error) + "</div>" +
     '<button class="principal" id="bGuardar">' + t("guardar") + "</button>";
-  const ult = cola.slice(-15).reverse();
-  const tipoTxt = { gasto: t("tGasto"), asist: t("tLista"), cobro: t("tCobro"), nota: t("tNota"), entreno: t("tEntreno"), apunte: t("tApunte") };
-  if (ult.length) h += '<div class="tarjeta"><div class="peq">' + t("ultimos") + '</div><div class="lista">' +
-    ult.map(a => '<div><span><span class="peq">' + esc(tipoTxt[a.tipo] || a.tipo) + "</span><br>" + esc(a.resumen || "") + (a.foto ? " 📷" : "") + "</span>" +
-      '<span class="estado ' + a.estado + '">' + (a.estado === "pend" ? "⏳ " + t("pend") + '<br><a href="#" data-quitar="' + a.id + '">' + t("quitar") + "</a>"
-        : a.estado === "excel" ? "✓✓ " + t("enExcel") : "✓ " + t("env")) + "</span></div>").join("") + "</div></div>";
+  h += htmlUltimos();
   const v = document.getElementById("vGasto"); v.innerHTML = h;
+  activaDeshacer(v);
 
   const campos = () => { form.fecha = v.querySelector("#iFecha").value; form.importe = v.querySelector("#iImporte").value; form.nota = v.querySelector("#iNota").value; };
   v.querySelectorAll("[data-cat]").forEach(e => e.onclick = () => { campos(); form.cat = e.dataset.cat; form.sub = ""; form.error = ""; pintaGasto(); });
@@ -703,13 +705,64 @@ function pintaGasto() {
   const fi = v.querySelector("#iFoto");
   if (fi) fi.onchange = async () => { if (!fi.files[0]) return; campos(); try { form.foto = await reduceFoto(fi.files[0]); } catch (e) { form.foto = null; } pintaGasto(); };
   const qf = v.querySelector("#bQuitaFoto"); if (qf) qf.onclick = () => { campos(); form.foto = null; pintaGasto(); };
-  v.querySelectorAll("[data-quitar]").forEach(e => e.onclick = ev => {
-    ev.preventDefault(); if (!confirm(t("quitarQ"))) return;
-    const a = cola.find(x => x.id === e.dataset.quitar && x.estado === "pend");
-    if (a) deshaz(a);
-    cola = cola.filter(x => x !== a); guarda("cola", cola); pinta();
-  });
   v.querySelector("#bGuardar").onclick = () => { campos(); guardaGasto(subs.length > 0); };
+}
+
+// ----- 2.6: «Últimos envíos» con «Deshacer» -----
+// Sin enviar: se quita de la cola. Enviado pero aún en Entrada: se borra de OneDrive. Ya recogido por el Excel:
+// se manda «anular_….txt» (tipo=Anular, de=<id>, que=<tipo>) y el Excel lo deshace al importar (solo si el Excel
+// dice que sabe hacerlo: «anular» en datos_app.json).
+const QUE_ANULAR = { gasto: "gasto", asist: "asistencia", cobro: "cobro", nota: "nota", entreno: "entreno", apunte: "apunte" };
+function excelAnula() { return !!(datos && datos.anular); }
+function sePuedeDeshacer(a, i) {
+  if (i >= 5 || a.anulada || !QUE_ANULAR[a.tipo]) return false;
+  if (Date.now() - new Date(a.creado).getTime() > 7 * 86400000) return false;
+  return a.estado === "pend" || DEMO || a.estado === "env" || excelAnula();
+}
+function htmlUltimos() {
+  const ult = cola.filter(a => a.tipo !== "anular").slice(-15).reverse();
+  if (!ult.length) return "";
+  const tipoTxt = { gasto: t("tGasto"), asist: t("tLista"), cobro: t("tCobro"), nota: t("tNota"), entreno: t("tEntreno"), apunte: t("tApunte") };
+  const anuladaEnExcel = a => { const x = cola.find(y => y.tipo === "anular" && y.de === a.id); return !x || x.estado === "excel"; };
+  const vivos = ult.filter(a => !a.anulada);
+  return '<div class="tarjeta"><div class="peq">' + t("ultimos") + '</div><div class="lista">' +
+    ult.map(a => '<div><span' + (a.anulada ? ' class="anul"' : "") + '><span class="peq">' + esc(tipoTxt[a.tipo] || a.tipo) + "</span><br>" + esc(a.resumen || "") + (a.foto ? " 📷" : "") + "</span>" +
+      '<span class="estado ' + (a.anulada ? "" : a.estado) + '">' +
+      (a.anulada ? t("deshecho") + (anuladaEnExcel(a) ? "" : '<br><span class="peq">⏳ ' + t("faltaExcel") + "</span>")
+        : (a.estado === "pend" ? "⏳ " + t("pend") : a.estado === "excel" ? "✓✓ " + t("enExcel") : "✓ " + t("env")) +
+          (sePuedeDeshacer(a, vivos.indexOf(a)) ? '<br><a href="#" class="des" data-deshacer="' + a.id + '">' + t("deshacer") + "</a>" : "")) +
+      "</span></div>").join("") + '</div><div class="peq" style="margin-top:6px">' + t("deshacerAyuda") + "</div></div>";
+}
+function activaDeshacer(raiz) {
+  raiz.querySelectorAll("[data-deshacer]").forEach(e => e.onclick = ev => { ev.preventDefault(); deshacer(e.dataset.deshacer); });
+}
+async function borraDeEntrada(a) {   // true si se borró de OneDrive antes de que el Excel lo recogiera
+  try {
+    const tk = await token(), h = { Authorization: "Bearer " + tk };
+    const r = await fetch(GRAPH + ruta(ajustes.carpeta + "/Entrada/" + a.archivo), { method: "DELETE", headers: h });
+    if (r.status !== 204 && r.status !== 200) return false;
+    if (a.foto && a.foto.nombre) await fetch(GRAPH + ruta(ajustes.carpeta + "/Tickets/" + a.foto.nombre), { method: "DELETE", headers: h }).catch(() => null);
+    return true;
+  } catch (e) { return false; }
+}
+async function deshacer(id) {
+  const a = cola.find(x => x.id === id);
+  if (!a || a.anulada) return;
+  if (!confirm(a.estado === "pend" ? t("deshacerQ") + "\n\n" + (a.resumen || "") : t("deshacerQ") + "\n\n" + (a.resumen || "") + "\n\n" + t("deshacerEnv"))) return;
+  if (a.estado === "pend" || DEMO) {
+    deshaz(a);                 // aún en el teléfono (o modo ejemplo): se quita sin más
+    if (a.estado === "pend") cola = cola.filter(x => x !== a); else a.anulada = true;
+    guarda("cola", cola); exito(t("deshacerHecho")); pinta(); return;
+  }
+  a.anulada = true; guarda("cola", cola); pinta();
+  if (a.estado === "env" && navigator.onLine && cuenta && await borraDeEntrada(a)) { deshaz(a); guarda("cola", cola); exito(t("deshacerHecho")); pinta(); return; }
+  if (!excelAnula() && a.estado !== "excel") {
+    // Excel sin «anular» y no se pudo borrar: se deja como estaba para no mandar algo que no sabe leer
+    a.anulada = false; guarda("cola", cola); toast(t("noAnular")); pinta(); return;
+  }
+  const x = creaAccion("anular", ["tipo=Anular", "de=" + a.id, "que=" + QUE_ANULAR[a.tipo]], (a.resumen || ""), { de: a.id });
+  if (!x) { a.anulada = false; guarda("cola", cola); toast(t("errEspacio")); pinta(); return; }
+  deshaz(a); exito(t("deshacerHecho")); pinta();
 }
 
 // Al quitar una acción no enviada, se quita también su efecto en pantalla.
