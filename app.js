@@ -67,7 +67,7 @@ const T = {
     apErrHora: "Elige la hora", apGuardado: "Apuntado. Llega al Excel al abrirlo.", apUltimos: "Últimos apuntes", porRecoger: "por recoger",
     deshacer: "Deshacer", deshecho: "↩ deshecho", faltaExcel: "falta el Excel", tAnular: "Deshacer",
     deshacerQ: "¿Deshacer esto?", deshacerEnv: "Ya se envió a OneDrive. El Excel lo quitará la próxima vez que se abra.",
-    deshacerHecho: "Deshecho.", noAnular: "El Excel ya lo ha recogido: corrígelo en el Excel.", deshacerAyuda: "«Deshacer» solo en los 5 últimos y de los últimos 7 días. Lo más viejo se corrige en el Excel.",
+    deshacerHecho: "Deshecho.", noAnular: "El Excel ya lo ha recogido: corrígelo en el Excel.", deshacerAyuda: "«Deshacer» solo en lo apuntado desde que abriste la app (como mucho los 5 últimos). Lo de antes se corrige en el Excel.",
     tApunte: "Apunte", diasN: "{n} días", apSale: "Sale (primer día)", apLlega: "Llega (último día, opcional)", sale: "sale {h}", llega: "llega {h}",
     tipos: { "Casa y familia": "Casa y familia", "Médico y citas": "Médico y citas", "Viajes": "Viajes", "Ocio y amigos": "Ocio y amigos",
       "Recados y papeles": "Recados y papeles", "Compromisos": "Compromisos" }
@@ -126,7 +126,7 @@ const T = {
     apErrHora: "Alege ora", apGuardado: "Notat. Ajunge în Excel când îl deschizi.", apUltimos: "Ultimele notițe", porRecoger: "de preluat",
     deshacer: "Anulează", deshecho: "↩ anulat", faltaExcel: "lipsește Excelul", tAnular: "Anulare",
     deshacerQ: "Anulezi asta?", deshacerEnv: "A fost deja trimisă la OneDrive. Excelul o va șterge data viitoare când se deschide.",
-    deshacerHecho: "Anulat.", noAnular: "Excelul l-a preluat deja: corectează în Excel.", deshacerAyuda: "«Anulează» doar la ultimele 5 și din ultimele 7 zile. Ce e mai vechi se corectează în Excel.",
+    deshacerHecho: "Anulat.", noAnular: "Excelul l-a preluat deja: corectează în Excel.", deshacerAyuda: "«Anulează» doar la ce ai notat de când ai deschis aplicația (cel mult ultimele 5). Ce e mai vechi se corectează în Excel.",
     tApunte: "Notiță", diasN: "{n} zile", apSale: "Plecare (prima zi)", apLlega: "Sosire (ultima zi, opțional)", sale: "pleacă {h}", llega: "sosește {h}",
     tipos: { "Casa y familia": "Casă și familie", "Médico y citas": "Medic și programări", "Viajes": "Călătorii", "Ocio y amigos": "Timp liber și prieteni",
       "Recados y papeles": "Cumpărături și acte", "Compromisos": "Angajamente" }
@@ -714,9 +714,11 @@ function pintaGasto() {
 // dice que sabe hacerlo: «anular» en datos_app.json).
 const QUE_ANULAR = { gasto: "gasto", asist: "asistencia", cobro: "cobro", nota: "nota", entreno: "entreno", apunte: "apunte" };
 function excelAnula() { return !!(datos && datos.anular); }
+// Como en el Excel: solo lo hecho desde que se abrió la app (al volver a abrirla, empieza sin nada), y como mucho los 5 últimos.
+const INICIO_SESION = Date.now();
 function sePuedeDeshacer(a, i) {
   if (i >= 5 || a.anulada || !QUE_ANULAR[a.tipo]) return false;
-  if (Date.now() - new Date(a.creado).getTime() > 7 * 86400000) return false;
+  if (new Date(a.creado).getTime() < INICIO_SESION) return false;
   return a.estado === "pend" || DEMO || a.estado === "env" || excelAnula();
 }
 function htmlUltimos() {
