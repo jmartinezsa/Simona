@@ -221,6 +221,32 @@ nav button{padding:4px 3px;font-size:11px}
 .dep-nueva button{flex:none}
 .fila3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 body[data-sec="bienestar"] .chip.on{background:var(--te0);border-color:var(--te);color:var(--te2)}
+/* 2.7: rutinas (series, peso, descanso) y báscula */
+.dep-rut{border:2px solid var(--te)}
+.dep-rut .cab,.dep-bas .cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.dep-rut .cab b{color:var(--te2)}
+.dep-ej{border-top:1px solid var(--borde);padding:10px 0 8px}
+.dep-ej.ok .dep-ej1 b{text-decoration:line-through;color:var(--gris)}
+.dep-ej1{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dep-kg{color:var(--te);font-weight:700;white-space:nowrap;cursor:pointer;border:1px solid var(--te);border-radius:14px;padding:3px 9px;font-size:14px}
+.dep-kged{display:flex;align-items:center;gap:4px;flex:none}
+.dep-kged input{width:64px;padding:6px;text-align:center}
+.dep-kged button{padding:6px 10px}
+.dep-series{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.dep-s{width:38px;height:38px;border-radius:50%;border:2px solid var(--te);display:flex;align-items:center;justify-content:center;color:var(--te);font-weight:700;cursor:pointer}
+.dep-s.on{background:var(--te);color:#fff}
+.dep-desc{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--te0);border-radius:12px;padding:8px 10px;margin:8px 0;font-size:16px;color:var(--te2)}
+.dep-desc b{font-size:22px;font-variant-numeric:tabular-nums}
+.dep-desc button{padding:6px 10px;font-size:14px}
+.dep-rhint{margin-top:8px}
+.dep-dsel{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.dep-dsel .chip{padding:5px 10px;font-size:13px}
+.dep-rutfin div{padding:2px 0}
+.dep-kgbig{font-size:26px;color:var(--te2)}
+.dep-basg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.dep-basg div{background:var(--te0);border-radius:8px;padding:6px 8px;font-size:15px}
+.dep-basg small{display:block;font-size:11px;color:var(--gris)}
+.dep-aviso{margin-top:8px;color:#B4611A;font-weight:600;font-size:14px}
 /* Agenda nueva: lo personal en blanco con raya de color; «Próximos días»; botón «+ Apuntar» */
 .ev.mio{background:var(--blanco);color:var(--txt);border:1px solid var(--borde);border-left-width:4px}
 .prox{display:flex;align-items:center;gap:8px}
@@ -236,6 +262,8 @@ body[data-sec="agenda"] .chips .chip.mon.on{background:var(--v0);border-color:va
 @media (prefers-color-scheme: dark){
   :root{--te:#4FC2AE;--te2:#B5E8DD;--te0:#123A34}
   .dep-dia.on b{color:#16151B}
+  .dep-s.on{color:#16151B}
+  .dep-aviso{color:#F0A868}
   .fab{color:#16151B}
 }
 </style>
