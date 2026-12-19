@@ -1,6 +1,6 @@
 // Guarda la app en el teléfono para que abra sin internet.
 // Primero intenta la red (así llegan solas las actualizaciones) y, si no hay, usa la copia guardada.
-const CACHE = "simona-app-v2.6";
+const CACHE = "simona-app-v2.7";
 const ARCHIVOS = [
   "./", "./index.html", "./app.js", "./config.js", "./manifest.webmanifest",
   "./juego.js", "./palabras.js", "./tarta.js", "./deporte.js",

@@ -384,7 +384,8 @@
    "Cardio",
    "Andar",
    "Estiramientos",
-   "Clase dirigida"
+   "Clase dirigida",
+   "Full body"
   ],
   "objetivo": 3,
   "semana": 2,
@@ -421,6 +422,70 @@
     "min": 45,
     "act": "Torso|Abdomen"
    }
-  ]
+  ],
+  "rutinas": {
+   "Full body": [
+    {
+     "e": "Sentadillas",
+     "s": 3,
+     "r": "12",
+     "p": 10
+    },
+    {
+     "e": "Flexiones",
+     "s": 3,
+     "r": "10",
+     "n": "Con rodillas si cuesta"
+    },
+    {
+     "e": "Zancadas",
+     "s": 3,
+     "r": "12 + 12",
+     "p": 6
+    },
+    {
+     "e": "Abdominales",
+     "s": 2,
+     "r": "20"
+    },
+    {
+     "e": "Plancha",
+     "s": 1,
+     "r": "1 min"
+    }
+   ],
+   "Brazo": [
+    {
+     "e": "Curl de bíceps",
+     "s": 3,
+     "r": "12",
+     "p": 5
+    },
+    {
+     "e": "Press de hombros",
+     "s": 3,
+     "r": "10",
+     "p": 4
+    },
+    {
+     "e": "Fondos en banco",
+     "s": 3,
+     "r": "10"
+    }
+   ]
+  },
+  "bascula": {
+   "f": "2026-12-14",
+   "h": "07:16",
+   "peso": 67.4,
+   "grasa": 35.6,
+   "musculo": 40.5,
+   "agua": 47.2,
+   "visceral": 10,
+   "hueso": 2.9,
+   "pesoAnt": 66.5,
+   "fAnt": "2026-12-07",
+   "aviso": 10
+  }
  }
 }
