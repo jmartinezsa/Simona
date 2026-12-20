@@ -445,16 +445,50 @@ function puntua(idFrase, n) {
 // ----- Resumen del mes (Inicio): cifras del Excel más los gastos del teléfono que el Excel aún no ha recogido -----
 function campo(texto, k) { const m = new RegExp("(?:^|\\n)" + k + "=([^\\r\\n]*)").exec(texto || ""); return m ? m[1] : ""; }
 function entero(n) { return Math.round(Number(n) || 0).toLocaleString(loc(), { useGrouping: "always" }); }
+// 2.7.1: el disponible y las cifras del mes cambian al momento con lo hecho en el teléfono que el Excel aún no ha recogido:
+// gastos (restan), cobros (suman al disponible y a lo cobrado del mes) y listas de clase (C suma al disponible y a lo
+// cobrado; A y C, a lo facturado). Lo deshecho después de recogido se descuenta hasta que el Excel recoge el «anular».
+// Es una cuenta aproximada: al sincronizar manda otra vez la cifra del Excel.
+function valorClase(idAl, cod) {
+  const al = alumno(idAl);
+  if (!al || !al.p || !/^[AC]/.test(cod || "")) return 0;
+  return al.p * (/2$/.test(cod) ? 2 : 1);
+}
+function efectoAccion(a, r, signo) {
+  const mon = m => (m === "EUR" ? "dispEur" : "disp");
+  if (a.tipo === "gasto") {
+    const f = campo(a.texto, "fecha"), imp = parseFloat(campo(a.texto, "importe")) || 0, m = campo(a.texto, "moneda");
+    r[mon(m)] -= signo * imp;
+    if (m !== "EUR" && f.slice(0, 7) === r.mes) r.gas += signo * imp;
+  } else if (a.tipo === "cobro") {
+    (a.texto || "").split(/\r?\n/).forEach(l => {
+      if (l.slice(0, 6) !== "clase=") return;
+      const p = l.slice(6).split(";"), imp = parseFloat(p[2]) || 0;
+      r[mon(p[3])] += signo * imp;
+      if ((p[0] || "").slice(0, 7) === r.mes) r.cob += signo * imp;
+    });
+  } else if (a.tipo === "asist" && signo > 0) {
+    // Solo la última lista de cada clase (la que está en «marcas»), comparada con la que ya tenía el Excel.
+    const idc = Object.keys(marcas).find(k => marcas[k].acc === a.id);
+    if (!idc) return;
+    const f = idc.slice(0, 10), nueva = marcas[idc].l || {};
+    const ev = ((datos && datos.agenda) || []).find(x => x.id === idc), vieja = (ev && ev.lista) || {};
+    new Set(Object.keys(nueva).concat(Object.keys(vieja))).forEach(idAl => {
+      const vN = valorClase(idAl, nueva[idAl]), vV = valorClase(idAl, vieja[idAl]);
+      const cN = /^C/.test(nueva[idAl] || "") ? vN : 0, cV = /^C/.test(vieja[idAl] || "") ? vV : 0;
+      r[mon((alumno(idAl) || {}).mon)] += cN - cV;
+      if (f.slice(0, 7) === r.mes) { r.fact += vN - vV; r.cob += cN - cV; }
+    });
+  }
+}
 function resumenMes() {
   const r0 = datos && datos.resumen;
   if (!r0 || typeof r0 !== "object") return null;
   const r = Object.assign({ fact: 0, cob: 0, pend: 0, gas: 0, presu: 0, disp: 0, dispEur: 0 }, r0);
+  const anularPend = new Set(cola.filter(x => x.tipo === "anular" && x.estado !== "excel").map(x => x.de));
   cola.forEach(a => {
-    if (a.tipo !== "gasto" || a.estado === "excel" || a.anulada) return;
-    const f = campo(a.texto, "fecha"), imp = parseFloat(campo(a.texto, "importe")) || 0;
-    if (campo(a.texto, "moneda") === "EUR") { r.dispEur -= imp; return; }
-    r.disp -= imp;
-    if (f.slice(0, 7) === r.mes) r.gas += imp;
+    if (a.estado !== "excel" && !a.anulada) efectoAccion(a, r, 1);                       // aún no está en el Excel
+    else if (a.estado === "excel" && a.anulada && anularPend.has(a.id)) efectoAccion(a, r, -1);  // deshecho, falta que el Excel lo quite
   });
   return r;
 }
