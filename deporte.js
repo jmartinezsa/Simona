@@ -195,11 +195,11 @@ function rutResumen(tramos) {
   return acts.map(a => ({ act: a, ej: rutDe(a).map((e, i) => ({ e: e.e, s: Math.max(1, +e.s || 1), h: Math.min(Math.max(1, +e.s || 1), rutHechas(a, i)), p: pesoDe(a, e), p0: e.p != null && e.p !== "" ? +e.p : null })) }));
 }
 function basculaHtml() {
-  const b = depDatos().bascula;
+  const b = typeof basculaActual === "function" ? basculaActual() : depDatos().bascula;
   if (!b || !b.f || b.peso == null) return "";
   const dias = Math.round((deIso(hoyIso()) - deIso(b.f)) / 86400000), d = b.pesoAnt != null ? b.peso - b.pesoAnt : null;
   const it = (k, v, u) => v == null ? "" : "<div><small>" + t(k) + "</small>" + fmtKg(v) + (u ? " " + u : "") + "</div>";
-  return '<div class="tarjeta dep-bas"><div class="peq">' + t("depUltPesada", { f: fechaCorta(b.f) }) + "</div>" +
+  return '<div class="tarjeta dep-bas"><div class="peq">' + t("depUltPesada", { f: fechaCorta(b.f) }) + (b.od ? " ⏳" : "") + "</div>" +
     '<div><b class="dep-kgbig">' + fmtKg(b.peso) + " kg</b>" + (d != null && Math.abs(d) >= 0.05 ? ' <span class="peq">' + t("depDesdeAnt", { d: (d > 0 ? "+" : "") + fmtKg(d) }) + "</span>" : "") + "</div>" +
     '<div class="dep-basg">' + it("depGrasa", b.grasa, "%") + it("depMusculo", b.musculo, "kg") + it("depHueso", b.hueso, "kg") + it("depAgua", b.agua, "%") + "</div>" +
     (dias > (+b.aviso || 10) ? '<div class="dep-aviso">' + t("depSinPesar", { n: dias }) + "</div>" : "") + "</div>";
