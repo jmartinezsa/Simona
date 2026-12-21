@@ -13,5 +13,5 @@ window.APP_CONFIG = {
   carpeta: "Control clases/App",
 
   // Versión de la app (sale en Ajustes).
-  version: "2.7.1"
+  version: "2.7.2"
 };

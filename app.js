@@ -300,6 +300,7 @@ async function sincroniza(forzar) {
       }
       try { datos = await leeDatosOneDrive(ajustes.carpeta); guarda("datos", datos); limpiaRecogidos(); }
       catch (e) { if (e.nodatos) aviso = "nodatos"; else throw e; }
+      if (typeof basculaOneDrive === "function") await basculaOneDrive();   // 2.7.2: pesadas de FitDays directas de OneDrive
       ultimaSinc = new Date().toISOString(); guarda("ultimaSinc", ultimaSinc);
     }
   } catch (e) {
